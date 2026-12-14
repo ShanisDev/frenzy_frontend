@@ -1,11 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { staticSafaris } from '../backend/shared/safaris.ts'
 import { getDestinationEnrichment, seoLandingPages } from './src/seoContent.ts'
-
-const SITE_URL = 'https://frenzy-frontend.vercel.app'
+import { staticSeoSafaris } from './src/staticSeoSafaris.ts'
 
 const staticSeoPages: Array<{
   path: string
@@ -102,7 +100,7 @@ const staticSeoPages: Array<{
         : 'CollectionPage',
     faqs: page.faqs,
   })),
-  ...staticSafaris.map((safari) => ({
+  ...staticSeoSafaris.map((safari) => ({
     path: `safaris/${safari.slug}`,
     title: `${safari.title} (${safari.days}) | Frenzy Adventures`,
     description: safari.summary || `Explore the ${safari.title} itinerary with Frenzy Adventures and plan your Kenya safari with our local team.`,
@@ -151,16 +149,13 @@ function staticSeoRoutes(): Plugin {
     },
     async closeBundle() {
       if (!isBuild) return
-      const indexHtml = await readFile(resolve(outputDirectory, 'index.html'), 'utf8')
-      const homepageCanonical = indexHtml.match(/<link\s+rel="canonical"\s+href="([^"]+)"/)?.[1]
-      if (!homepageCanonical) throw new Error('Homepage canonical link is missing from built index.html')
-      const source = indexHtml.replaceAll(`"${homepageCanonical}"`, `"${SITE_URL}/"`)
+      const source = await readFile(resolve(outputDirectory, 'index.html'), 'utf8')
 
       for (const page of staticSeoPages) {
         const title = escapeHtml(page.title)
         const description = escapeHtml(page.description)
         const keywords = [page.primaryKeyword, ...page.secondaryKeywords].join(', ')
-        const canonical = `${SITE_URL}/${page.path}`
+        const canonical = `https://www.frenzyadventures.com/${page.path}`
         let html = source
           .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
           .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`)
@@ -175,11 +170,11 @@ function staticSeoRoutes(): Plugin {
           .replace(/<link\s+rel="canonical"[^>]*\/>/, `<link rel="canonical" href="${canonical}" />`)
 
         const breadcrumbItems = [
-          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Home', url: 'https://www.frenzyadventures.com/' },
           ...(page.path.startsWith('destinations/')
-            ? [{ name: 'Destinations', url: `${SITE_URL}/destinations` }]
+            ? [{ name: 'Destinations', url: 'https://www.frenzyadventures.com/destinations' }]
             : page.path.startsWith('safaris/') || page.path.startsWith('kenya-safaris/')
-              ? [{ name: 'Kenya Safaris', url: `${SITE_URL}/safaris` }]
+              ? [{ name: 'Kenya Safaris', url: 'https://www.frenzyadventures.com/safaris' }]
               : []),
           { name: page.title, url: canonical },
         ]
@@ -226,8 +221,8 @@ function staticSeoRoutes(): Plugin {
       }
 
       const sitemapEntries = [
-        `${SITE_URL}/`,
-        ...staticSeoPages.map((page) => `${SITE_URL}/${page.path}`),
+        'https://www.frenzyadventures.com/',
+        ...staticSeoPages.map((page) => `https://www.frenzyadventures.com/${page.path}`),
       ]
       const sitemap = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -241,14 +236,23 @@ function staticSeoRoutes(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), staticSeoRoutes()],
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://frenzy-frontend.vercel.app',
-        changeOrigin: true,
-      },
-    },
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const useLocalApiProxy = mode === 'development' && !env.VITE_API_BASE_URL
+
+  return {
+    plugins: [react(), staticSeoRoutes()],
+    ...(useLocalApiProxy
+      ? {
+          server: {
+            proxy: {
+              '/api': {
+                target: 'http://localhost:3000',
+                changeOrigin: true,
+              },
+            },
+          },
+        }
+      : {}),
+  }
 })
