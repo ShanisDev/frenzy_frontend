@@ -170,7 +170,7 @@ function staticSeoRoutes(): Plugin {
           .replace(/<link\s+rel="canonical"[^>]*\/>/, `<link rel="canonical" href="${canonical}" />`)
 
         const breadcrumbItems = [
-          { name: 'Home', url: 'https://www.frenzyadventures.com/' },
+          { name: 'Home', url: 'https://frenzy-backend-21wj.onrender.com/' },
           ...(page.path.startsWith('destinations/')
             ? [{ name: 'Destinations', url: 'https://www.frenzyadventures.com/destinations' }]
             : page.path.startsWith('safaris/') || page.path.startsWith('kenya-safaris/')
