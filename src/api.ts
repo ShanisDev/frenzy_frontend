@@ -12,6 +12,7 @@ export type SafariCard = {
   category: SafariCategory
   price: string
   url: string
+  startingPoint: string
   featured?: boolean
 }
 
@@ -34,8 +35,10 @@ export type SafariDetail = SafariCard & {
 }
 
 export type DestinationCard = {
+  slug: string
   name: string
   detail: string
+  summary: string
   image: string
   imageAlt: string
   className: string
@@ -135,5 +138,10 @@ export async function submitSafariInquiry(inquiry: SafariInquiryInput) {
 
 export async function getDestinations(signal?: AbortSignal) {
   const response = await requestJson<{ data: DestinationCard[] }>('/api/destinations', signal)
+  return response.data
+}
+
+export async function getDestination(slug: string, signal?: AbortSignal) {
+  const response = await requestJson<{ data: DestinationCard }>(`/api/destinations/${encodeURIComponent(slug)}`, signal)
   return response.data
 }
