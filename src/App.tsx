@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  getDestination,
   getDestinations,
   getSafari,
   getSafariFilters,
@@ -12,11 +13,179 @@ import {
   type SafariCard as Trip,
   type SafariCategory,
 } from './api'
+import {
+  getDestinationEnrichment,
+  getSeoLandingPage,
+  siteNavigationMenus,
+  type SeoLandingPage,
+} from './seoContent'
 import LanguageSelector from './LanguageSelector'
 
 const media = 'https://www.frenzyadventures.com/wp-content/uploads'
+const siteOrigin = 'https://www.frenzyadventures.com'
 const whatsappMessage = "Hello Frenzy Adventures, I'd love to plan a Kenya safari."
 const whatsapp = `https://wa.me/254702317885?text=${encodeURIComponent(whatsappMessage)}`
+
+function updateStructuredData(id: string, data: Record<string, unknown>) {
+  let script = document.getElementById(id) as HTMLScriptElement | null
+  if (!script) {
+    script = document.createElement('script')
+    script.id = id
+    script.type = 'application/ld+json'
+    document.head.append(script)
+  }
+  script.textContent = JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
+function updatePageMetadata(
+  title: string,
+  description: string,
+  path: string,
+  image?: string,
+  schemaType = 'WebPage',
+  keywords: string[] = [],
+  faqs: Array<{ question: string; answer: string }> = [],
+) {
+  document.title = title
+
+  const setMeta = (selector: string, attribute: 'name' | 'property', key: string, content: string) => {
+    let element = document.head.querySelector<HTMLMetaElement>(selector)
+    if (!element) {
+      element = document.createElement('meta')
+      element.setAttribute(attribute, key)
+      document.head.append(element)
+    }
+    element.content = content
+  }
+
+  const canonicalUrl = `${siteOrigin}${path}`
+  setMeta('meta[name="description"]', 'name', 'description', description)
+  if (keywords.length > 0) setMeta('meta[name="keywords"]', 'name', 'keywords', keywords.join(', '))
+  setMeta('meta[property="og:title"]', 'property', 'og:title', title)
+  setMeta('meta[property="og:description"]', 'property', 'og:description', description)
+  setMeta('meta[property="og:type"]', 'property', 'og:type', 'website')
+  setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl)
+  if (image) setMeta('meta[property="og:image"]', 'property', 'og:image', image)
+
+  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.rel = 'canonical'
+    document.head.append(canonical)
+  }
+  canonical.href = canonicalUrl
+
+  const breadcrumbItems = [{ name: 'Home', url: `${siteOrigin}/` }]
+  const segments = path.split('/').filter(Boolean)
+  if (segments.length > 1 && segments[0] === 'destinations') {
+    breadcrumbItems.push({ name: 'Destinations', url: `${siteOrigin}/destinations` })
+  } else if (segments.length > 1 && (segments[0] === 'safaris' || segments[0] === 'kenya-safaris')) {
+    breadcrumbItems.push({ name: 'Kenya Safaris', url: `${siteOrigin}/safaris` })
+  }
+  if (path !== '/') breadcrumbItems.push({ name: title.split('|')[0].trim(), url: canonicalUrl })
+
+  const graph: Array<Record<string, unknown>> = [
+    { '@type': schemaType, name: title, description, url: canonicalUrl, keywords },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        item: item.url,
+      })),
+    },
+  ]
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+      })),
+    })
+  }
+
+  updateStructuredData('frenzy-page-jsonld', {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  })
+}
+
+function EditorialSections({ sections }: { sections?: SeoLandingPage['detailSections'] }) {
+  if (!sections?.length) return null
+
+  return (
+    <section className="seo-editorial page-width" aria-label="Destination and safari information">
+      {sections.map((section) => (
+        <article className="seo-editorial-section" key={section.heading}>
+          <h2>{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {section.bullets && (
+            <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>
+          )}
+        </article>
+      ))}
+    </section>
+  )
+}
+
+function FrequentlyAskedQuestions({ faqs }: { faqs?: SeoLandingPage['faqs'] }) {
+  if (!faqs?.length) return null
+
+  return (
+    <section className="seo-faq page-width" aria-labelledby="seo-faq-title">
+      <h2 id="seo-faq-title">Frequently asked questions</h2>
+      <div>
+        {faqs.map((faq) => (
+          <details key={faq.question}>
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function DocumentedItineraries({ itineraries }: { itineraries?: SeoLandingPage['documentedItineraries'] }) {
+  if (!itineraries?.length) return null
+
+  return (
+    <section className="seo-document-routes page-width" aria-labelledby="document-routes-title">
+      <p className="eyebrow"><span className="eyebrow-line" /> Routes described in the supplied guide</p>
+      <h2 id="document-routes-title">Documented Kenya safari itineraries</h2>
+      <p className="seo-document-note">
+        These routes are reproduced from the supplied brochure for planning context. They are not confirmation of current availability;
+        ask Frenzy Adventures to verify the route, timing, accommodation, meals, and inclusions before booking.
+      </p>
+      {itineraries.map((itinerary) => (
+        <article className="seo-document-route" key={itinerary.title}>
+          <div className="seo-document-route-heading">
+            <div>
+              <h3>{itinerary.title}</h3>
+              <p>{itinerary.duration} · {itinerary.route}</p>
+            </div>
+            {itinerary.listingHref && <a className="text-link" href={itinerary.listingHref}>View current package <ArrowIcon /></a>}
+          </div>
+          <p>{itinerary.summary}</p>
+          <div className="safari-itinerary-list">
+            {itinerary.days.map((day) => (
+              <article className="safari-day" key={`${itinerary.title}-${day.day}`}>
+                <span className="safari-day-number">{day.day}</span>
+                <div>
+                  <h4>{day.title}</h4>
+                  <p>{day.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </article>
+      ))}
+    </section>
+  )
+}
 
 function whatsappFor(message: string) {
   return `https://wa.me/254702317885?text=${encodeURIComponent(message)}`
@@ -25,7 +194,7 @@ function whatsappFor(message: string) {
 const heroSlides = [
   {
     eyebrow: 'Your Kenya, your kind of wild',
-    titleLineOne: 'Out here,',
+    titleLineOne: 'Kenya safaris,',
     titleLineTwo: 'life feels',
     titleEmphasis: 'larger.',
     description: 'The first light over the Mara. Elephants on the horizon. A journey shaped around you, by people who call Kenya home.',
@@ -306,13 +475,10 @@ function Brand({ light = false, homeHref = '#home' }: { light?: boolean; homeHre
 }
 
 const footerDestinations = [
-  { label: 'Lake Nakuru National Park', href: 'https://www.frenzyadventures.com/destination/lake-nakuru-national-park/' },
-  { label: 'Ol Pejeta Conservancy', href: 'https://www.frenzyadventures.com/destination/ol-pejeta-conservancy/' },
-  { label: 'Nairobi National Park', href: 'https://www.frenzyadventures.com/destination/nairobi-national-park/' },
-  { label: 'Samburu National Park', href: 'https://www.frenzyadventures.com/destination/samburu-national-park/' },
-  { label: 'Tsavo East National Park', href: 'https://www.frenzyadventures.com/destination/tsavo-national-park/' },
-  { label: 'Amboseli National Park', href: 'https://www.frenzyadventures.com/destination/amboseli-national-park/' },
-  { label: 'Maasai Mara National Reserve', href: 'https://www.frenzyadventures.com/destination/maasai-mara/' },
+  { label: 'Maasai Mara', href: '/destinations/maasai-mara' },
+  { label: 'Amboseli', href: '/destinations/amboseli' },
+  { label: 'Tsavo', href: '/destinations/tsavo' },
+  { label: 'Ol Pejeta', href: '/destinations/ol-pejeta' },
 ]
 
 const footerSocialLinks = [
@@ -341,7 +507,7 @@ function Footer({
         <nav className="footer-column" aria-label="Quick links">
           <p className="footer-label">Quick links</p>
           <a href="/about">About us</a>
-          <a href="/#destinations">Destinations</a>
+          <a href="/destinations">Destinations</a>
           <a href="/safaris">Tour packages</a>
           <a href="/gallery">Gallery</a>
           <a href="/#contact">Contact us</a>
@@ -357,7 +523,7 @@ function Footer({
           <p className="footer-label">Top destinations</p>
           <div className="footer-destination-grid">
             {footerDestinations.map((destination) => (
-              <a key={destination.label} href={destination.href} target="_blank" rel="noreferrer">
+              <a key={destination.label} href={destination.href}>
                 {destination.label}
               </a>
             ))}
@@ -658,24 +824,14 @@ function InquiryButton({ onOpen }: { onOpen?: () => void }) {
   )
 }
 
-const safariCategoryLinks: Array<{ label: string; category: SafariCategory }> = [
-  { label: 'Road safaris', category: 'Road safari' },
-  { label: 'Air safari', category: 'Air safari' },
-  { label: 'Safari & beach', category: 'Safari & beach' },
-  { label: 'Beach stays', category: 'Beach stay' },
-]
-
 const safariDurationOptions = [
   { value: '1-3', label: '1–3 days', min: 1, max: 3 },
+  { value: '3-5', label: '3–5 days', min: 3, max: 5 },
   { value: '4-7', label: '4–7 days', min: 4, max: 7 },
+  { value: '4+', label: '4+ days', min: 4, max: undefined },
+  { value: '6+', label: '6+ days', min: 6, max: undefined },
   { value: '8+', label: '8+ days', min: 8, max: undefined },
 ] as const
-
-function safariFilterHref(filters: { category?: SafariCategory } = {}) {
-  const params = new URLSearchParams()
-  if (filters.category) params.set('category', filters.category)
-  return params.size ? `/safaris?${params.toString()}` : '/safaris'
-}
 
 function getSafariFilterFromQuery<T extends string>(key: string, options: readonly T[]) {
   const value = new URLSearchParams(window.location.search).get(key)
@@ -683,17 +839,17 @@ function getSafariFilterFromQuery<T extends string>(key: string, options: readon
 }
 
 function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onNavigate: () => void }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const dropdownSetRef = useRef<HTMLDivElement>(null)
+  const triggerRefs = useRef(new Map<string, HTMLButtonElement>())
 
   useEffect(() => {
-    if (!menuOpen) setIsOpen(false)
+    if (!menuOpen) setOpenMenu(null)
   }, [menuOpen])
 
   useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
-      if (event.target instanceof Node && !dropdownRef.current?.contains(event.target)) setIsOpen(false)
+      if (event.target instanceof Node && !dropdownSetRef.current?.contains(event.target)) setOpenMenu(null)
     }
 
     document.addEventListener('pointerdown', closeOnOutsideClick)
@@ -701,58 +857,79 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
   }, [])
 
   function closeMenu() {
-    setIsOpen(false)
+    setOpenMenu(null)
     onNavigate()
   }
 
   return (
-    <div
-      className={`nav-dropdown${isOpen ? ' is-open' : ''}`}
-      ref={dropdownRef}
-      onBlur={(event) => {
-        const nextTarget = event.relatedTarget
-        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) setIsOpen(false)
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          setIsOpen(false)
-          triggerRef.current?.focus()
-        }
-      }}
-    >
-      <button
-        className="nav-dropdown-trigger"
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls="safari-filter-menu"
-        onClick={() => setIsOpen((open) => !open)}
-        ref={triggerRef}
+    <>
+      <a href="/" aria-current={window.location.pathname === '/' ? 'page' : undefined} onClick={closeMenu}>Home</a>
+      <div
+        className="nav-dropdown-set"
+        ref={dropdownSetRef}
+        onBlur={(event) => {
+          const nextTarget = event.relatedTarget
+          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) setOpenMenu(null)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && openMenu) {
+            setOpenMenu(null)
+            triggerRefs.current.get(openMenu)?.focus()
+          }
+        }}
       >
-        Safari Experiences
-        <svg className="nav-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      <div className="nav-dropdown-menu" id="safari-filter-menu">
-        <div className="nav-dropdown-intro">
-          <div>
-            <span>Plan your trip</span>
-            <strong>Find your kind of wild.</strong>
-          </div>
-          <a href={safariFilterHref()} onClick={closeMenu}>View all safaris <ArrowIcon /></a>
-        </div>
-        <div className="nav-dropdown-grid">
-          <div className="nav-dropdown-group">
-            <p>By experience</p>
-            {safariCategoryLinks.map((filter) => (
-              <a key={filter.category} href={safariFilterHref({ category: filter.category })} onClick={closeMenu}>
-                {filter.label}<ArrowIcon />
-              </a>
-            ))}
-          </div>
-        </div>
+        {siteNavigationMenus.map((menu) => {
+          const isOpen = openMenu === menu.id
+          const menuId = `nav-menu-${menu.id}`
+
+          return (
+            <div className={`nav-dropdown${isOpen ? ' is-open' : ''}`} key={menu.id}>
+              <button
+                className="nav-dropdown-trigger"
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={menuId}
+                onClick={() => setOpenMenu((current) => current === menu.id ? null : menu.id)}
+                ref={(element) => {
+                  if (element) triggerRefs.current.set(menu.id, element)
+                  else triggerRefs.current.delete(menu.id)
+                }}
+              >
+                {menu.label}
+                <svg className="nav-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <div className="nav-dropdown-menu" id={menuId}>
+                <div className="nav-dropdown-intro">
+                  <div>
+                    <span>{menu.eyebrow}</span>
+                    <strong>{menu.heading}</strong>
+                  </div>
+                  <a href={menu.introLink.href} onClick={closeMenu}>{menu.introLink.label} <ArrowIcon /></a>
+                </div>
+                <div className="nav-dropdown-grid">
+                  {[0, 1].map((column) => {
+                    const splitAt = Math.ceil(menu.links.length / 2)
+                    const links = column === 0 ? menu.links.slice(0, splitAt) : menu.links.slice(splitAt)
+                    if (!links.length) return null
+                    return (
+                      <div className="nav-dropdown-group" role="group" aria-label={`${menu.label}, column ${column + 1}`} key={column}>
+                        {links.map((link) => (
+                          <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>
+                            {link.label}<ArrowIcon />
+                          </a>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )
+        })}
       </div>
-    </div>
+    </>
   )
 }
 
@@ -828,6 +1005,32 @@ function HomePage() {
   const activeHeroSlide = heroSlideState.active
   const previousHeroSlide = heroSlideState.previous
   const activeSlide = heroSlides[activeHeroSlide]
+
+  useEffect(() => {
+    updatePageMetadata(
+      'Kenya Tours and Safaris | Frenzy Adventures',
+      'Explore Kenya safari packages, private Kenya safari tours, and wildlife journeys to the Maasai Mara, Amboseli, Tsavo, and more with Frenzy Adventures.',
+      '/',
+      undefined,
+      'WebPage',
+      ['Kenya tours and safaris', 'Kenya safari packages', 'Kenya safari tours', 'Kenya wildlife safaris'],
+    )
+    updateStructuredData('frenzy-organization-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'TravelAgency',
+      name: 'Frenzy Adventures',
+      url: `${siteOrigin}/`,
+      telephone: '+254 702 317 885',
+      email: 'bookings@frenzyadventures.com',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'NSSF Building, 8th Floor, Room 24',
+        addressLocality: 'Mombasa',
+        addressRegion: 'Coast Province',
+        addressCountry: 'KE',
+      },
+    })
+  }, [])
 
   useEffect(() => {
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -971,9 +1174,7 @@ function HomePage() {
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
             <SafariNavigationMenu menuOpen={menuOpen} onNavigate={closeMenu} />
-            <a href="#destinations" onClick={closeMenu}>Parks</a>
-            <a href="/about" onClick={closeMenu}>About Us</a>
-            <a href="#contact" onClick={closeMenu}>Contact</a>
+            <a href="/#contact" onClick={closeMenu}>Contact / Book Your Safari</a>
             <a href="/gallery" onClick={closeMenu}>Gallery</a>
             <LanguageSelector />
             <InquiryButton onOpen={closeMenu} />
@@ -1210,9 +1411,7 @@ function HomePage() {
               {destinations.map((place, index) => (
                 <a
                   className={`destination-card ${place.className}`}
-                  href={whatsappFor(`Hello Frenzy Adventures, I'd love to explore ${place.name}.`)}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={`/destinations/${place.slug}`}
                   key={place.name}
                 >
                   <img src={place.image} alt={place.imageAlt} loading="lazy" />
@@ -1362,7 +1561,14 @@ function AboutPage() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
-    document.title = 'About Us | Frenzy Adventures'
+    updatePageMetadata(
+      'About Frenzy Adventures | Local Kenya Safari Experts',
+      'Meet the Kenya-based team behind Frenzy Adventures and learn how we plan personal safaris, beach holidays, and East African journeys.',
+      '/about',
+      undefined,
+      'AboutPage',
+      ['Kenya tour operator', 'Frenzy Adventures', 'Kenya safari guides', '4x4 Land Cruiser Jeep'],
+    )
   }, [])
 
   return (
@@ -1383,9 +1589,7 @@ function AboutPage() {
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
             <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
-            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
-            <a href="/about" aria-current="page" onClick={() => setMenuOpen(false)}>About Us</a>
-            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
             <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
             <LanguageSelector />
             <InquiryButton onOpen={() => setMenuOpen(false)} />
@@ -1394,23 +1598,23 @@ function AboutPage() {
       </header>
 
       <main>
-        <section className="catalog-hero about-page-hero">
+        <section className="catalog-hero about-page-hero" id="about-frenzy-adventures">
           <div className="page-width">
             <nav className="breadcrumbs" aria-label="Breadcrumb">
               <a href="/">Home</a><span>/</span><span aria-current="page">About Us</span>
             </nav>
             <p className="eyebrow"><span className="eyebrow-line" /> Meet your Kenya safari team</p>
-            <h1>About Us</h1>
+            <h1>About Frenzy Adventures</h1>
             <p className="catalog-hero-copy">Frenzy Adventures Limited is a fully registered company under Kenyan law. We have highly skilled professionals for efficient service delivery. We offer a wide range of travel, hotel accommodation, sightseeing, budget packages, safaris &amp; excursions to the travel market in east Africa. We are represented on safari Bookings</p>
           </div>
         </section>
 
         <AboutSection />
 
-        <section className="about-page-details">
+        <section className="about-page-details" id="why-travel-with-us">
           <div className="page-width">
             <div className="about-page-details-heading">
-              <h2>Why Us</h2>
+              <h2>Why Travel With Us?</h2>
             </div>
             <div className="about-page-details-grid">
               <article className="about-page-detail">
@@ -1428,6 +1632,42 @@ function AboutPage() {
               <article className="about-page-detail">
                 <h3>Value For Money</h3>
                 <p>Our products are competitively priced to provide value for money.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="about-page-details" id="safari-vehicles">
+          <div className="page-width">
+            <div className="about-page-details-heading">
+              <h2>Our Safari Vehicles</h2>
+            </div>
+            <div className="about-page-details-grid">
+              <article className="about-page-detail">
+                <h3>4x4 Land Cruiser Jeep</h3>
+                <p>The supplied safari guide describes a customized 4x4 Land Cruiser Jeep with a pop-up roof. Confirm the vehicle and equipment listed for your chosen package.</p>
+              </article>
+              <article className="about-page-detail">
+                <h3>Safari minivan</h3>
+                <p>Safari minivan is an option in our enquiry form. Vehicle availability depends on the itinerary; ask us to confirm the arrangement for your dates.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="about-page-details" id="our-guides">
+          <div className="page-width">
+            <div className="about-page-details-heading">
+              <h2>Our Guides</h2>
+            </div>
+            <div className="about-page-details-grid">
+              <article className="about-page-detail">
+                <h3>Safari driver-guides</h3>
+                <p>The supplied guide describes a safari driver-guide accompanying guests on tour. Individual guide profiles and language availability are not listed in the current package catalogue; ask us to confirm for your trip.</p>
+              </article>
+              <article className="about-page-detail">
+                <h3>Plan with our local team</h3>
+                <p>Tell us your departure point, destinations, and interests so we can match your questions to the itinerary details currently available.</p>
               </article>
             </div>
           </div>
@@ -1459,6 +1699,7 @@ function AboutPage() {
 }
 
 function GalleryPage() {
+  const [menuOpen, setMenuOpen] = useState(false)
   const [category, setCategory] = useState<'All' | GalleryCategory>('All')
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const filteredItems = category === 'All'
@@ -1466,7 +1707,14 @@ function GalleryPage() {
     : galleryItems.filter((item) => item.category === category)
 
   useEffect(() => {
-    document.title = 'Gallery | Frenzy Adventures'
+    updatePageMetadata(
+      'Kenya Safari Photo Gallery | Frenzy Adventures',
+      'Explore wildlife, landscapes, and guest moments from Kenya with Frenzy Adventures.',
+      '/gallery',
+      undefined,
+      'CollectionPage',
+      ['Kenya safari wildlife photography', 'Kenya wildlife gallery', 'Kenya safari destinations'],
+    )
   }, [])
 
   useEffect(() => {
@@ -1503,13 +1751,22 @@ function GalleryPage() {
       <header className="site-header">
         <div className="header-inner">
           <Brand homeHref="/" />
-          <nav className="main-nav" aria-label="Main navigation">
-            <a href="/safaris">Safari Experiences</a>
-            <a href="/#destinations">Parks</a>
-            <a href="/about">About Us</a>
-            <a href="/gallery" aria-current="page">Gallery</a>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
+            <a href="/gallery" aria-current="page" onClick={() => setMenuOpen(false)}>Gallery</a>
             <LanguageSelector />
-            <InquiryButton />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>
       </header>
@@ -1521,7 +1778,7 @@ function GalleryPage() {
               <a href="/">Home</a><span>/</span><span aria-current="page">Gallery</span>
             </nav>
             <p className="eyebrow"><span className="eyebrow-line" /> Kenya, through our eyes</p>
-            <h1>Moments from<br />the <em>wild.</em></h1>
+            <h1>Kenya safari moments<br />from the <em>wild.</em></h1>
             <p className="gallery-hero-copy">Small encounters, wide horizons, and the people who make every journey personal.</p>
           </div>
         </section>
@@ -1608,14 +1865,479 @@ function GalleryPage() {
   )
 }
 
+function DestinationsPage() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [destinations, setDestinations] = useState<DestinationCard[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    updatePageMetadata(
+      'Kenya Safari Destinations | Maasai Mara, Amboseli & More',
+      'Explore Kenya safari destinations with Frenzy Adventures, from the Maasai Mara and Amboseli to Tsavo and Ol Pejeta.',
+      '/destinations',
+      undefined,
+      'CollectionPage',
+      ['Kenya safari destinations', 'Kenya safari tours', 'Kenya wildlife safaris'],
+    )
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getDestinations(controller.signal)
+      .then(setDestinations)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) setError(getErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [])
+
+  return (
+    <>
+      <AnnouncementBar />
+      <header className="site-header">
+        <div className="header-inner">
+          <Brand homeHref="/" />
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="catalog-hero destination-index-hero">
+          <div className="page-width">
+            <nav className="breadcrumbs" aria-label="Breadcrumb">
+              <a href="/">Home</a><span>/</span><span aria-current="page">Destinations</span>
+            </nav>
+            <p className="eyebrow"><span className="eyebrow-line" /> A country of many worlds</p>
+            <h1>Kenya safari<br /><em>destinations.</em></h1>
+            <p className="catalog-hero-copy">Explore Kenya’s iconic parks and conservancies, then find a safari that takes you there.</p>
+          </div>
+        </section>
+
+        <section className="destination-directory page-width" aria-labelledby="destination-directory-title">
+          <div className="catalog-heading">
+            <div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Choose your landscape</p>
+              <h2 id="destination-directory-title">Kenya safari destinations</h2>
+            </div>
+            <p>Every destination offers a different way to experience Kenya. Start with a place that speaks to you.</p>
+          </div>
+          {loading ? (
+            <p className="api-state" role="status">Loading destinations…</p>
+          ) : error ? (
+            <div className="api-state" role="alert">
+              <p>We couldn’t load destinations: {error}</p>
+              <button className="text-link" type="button" onClick={() => window.location.reload()}>Try again</button>
+            </div>
+          ) : destinations.length ? (
+            <div className="destination-grid">
+              {destinations.map((place, index) => (
+                <a className={`destination-card ${place.className}`} href={`/destinations/${place.slug}`} key={place.slug}>
+                  <img src={place.image} alt={place.imageAlt} loading="lazy" />
+                  <span className="destination-number">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="destination-card-content">
+                    <span className="destination-detail">{place.detail}</span>
+                    <span className="destination-name">{place.name}<ArrowIcon diagonal /></span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="api-state">No destinations are available right now.</p>
+          )}
+        </section>
+
+        <section className="catalog-cta">
+          <div className="page-width catalog-cta-inner">
+            <div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Your journey, your way</p>
+              <h2>Find the safari<br />that fits <em>you.</em></h2>
+            </div>
+            <div>
+              <p>Browse our Kenya safari packages or talk to our local team about a tailor-made route.</p>
+              <a className="button button-gold" href="/safaris">Explore safari packages <ArrowIcon /></a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <ReviewHighlights />
+      <Footer backHref="/" backLabel="Back to home ↑" />
+    </>
+  )
+}
+
+function DestinationDetailPage({ slug }: { slug: string }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [destination, setDestination] = useState<DestinationCard | null>(null)
+  const [trips, setTrips] = useState<Trip[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [safariError, setSafariError] = useState('')
+  const editorial = getDestinationEnrichment(slug)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getDestination(slug, controller.signal)
+      .then(setDestination)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) setError(getErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [slug])
+
+  useEffect(() => {
+    if (!destination) return
+    updatePageMetadata(
+      `${destination.name} Safari Tours | Frenzy Adventures`,
+      destination.summary || `${destination.detail}. Plan a Kenya safari to ${destination.name} with Frenzy Adventures and our local travel team.`,
+      `/destinations/${destination.slug}`,
+      destination.image,
+      'TouristDestination',
+      [destination.name, `${destination.name} safari packages`, 'Kenya safari tours'],
+      editorial?.faqs,
+    )
+  }, [destination, editorial])
+
+  useEffect(() => {
+    if (!destination) return
+    const controller = new AbortController()
+    getSafaris({ q: destination.name, limit: 6 }, controller.signal)
+      .then((response) => setTrips(response.items))
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) setSafariError(getErrorMessage(requestError))
+      })
+    return () => controller.abort()
+  }, [destination])
+
+  return (
+    <>
+      <AnnouncementBar />
+      <header className="site-header">
+        <div className="header-inner">
+          <Brand homeHref="/" />
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        {loading ? (
+          <section className="page-width safari-detail-state" role="status">Loading destination…</section>
+        ) : error || !destination ? (
+          <section className="page-width safari-detail-state" role="alert">
+            <p>We couldn’t load this destination{error ? `: ${error}` : '.'}</p>
+            <a className="text-link" href="/destinations">Browse all destinations <ArrowIcon /></a>
+          </section>
+        ) : (
+          <>
+            <section className="destination-detail-hero">
+              <img className="destination-detail-background" src={destination.image} alt={destination.imageAlt} />
+              <div className="destination-detail-shade" />
+              <div className="page-width destination-detail-hero-content">
+                <nav className="breadcrumbs" aria-label="Breadcrumb">
+                  <a href="/">Home</a><span>/</span><a href="/destinations">Destinations</a><span>/</span>
+                  <span aria-current="page">{destination.name}</span>
+                </nav>
+                <p className="eyebrow"><span className="eyebrow-line" /> Explore Kenya</p>
+                <h1>{destination.name} Safari Tours</h1>
+                <p>{destination.detail}</p>
+                <a className="button button-gold" href={`/safaris?q=${encodeURIComponent(destination.name)}`}>
+                  Find safaris here <ArrowIcon />
+                </a>
+              </div>
+            </section>
+
+            <section className="destination-story page-width">
+              <div>
+                <p className="eyebrow"><span className="eyebrow-line" /> The destination</p>
+                <h2>Discover {destination.name}</h2>
+              </div>
+              <div className="destination-story-copy">
+                <p>{destination.summary || destination.detail}</p>
+                <p>Our Kenya-based team can help you choose an itinerary and make the most of your time in the wild.</p>
+                <a className="text-link" href="/safaris">Browse Kenya safari packages <ArrowIcon /></a>
+              </div>
+            </section>
+
+            <EditorialSections sections={editorial?.detailSections} />
+            <FrequentlyAskedQuestions faqs={editorial?.faqs} />
+
+            <section className="destination-safaris page-width" aria-labelledby="destination-safaris-title">
+              <div className="catalog-heading">
+                <div>
+                  <p className="eyebrow"><span className="eyebrow-line" /> Make it your journey</p>
+                  <h2 id="destination-safaris-title">Safaris in {destination.name}</h2>
+                </div>
+                <a className="text-link" href={`/safaris?q=${encodeURIComponent(destination.name)}`}>
+                  See all matching safaris <ArrowIcon />
+                </a>
+              </div>
+              {safariError ? (
+                <p className="api-state" role="alert">We couldn’t load safari packages: {safariError}</p>
+              ) : trips.length ? (
+                <div className="catalog-grid">
+                  {trips.map((trip) => (
+                    <article className="trip-card catalog-card" key={trip.slug}>
+                      <a className="trip-image-link" href={trip.url} {...safariLinkAttributes(trip.url)} aria-label={`View ${trip.title}`}>
+                        <img className="trip-image" src={trip.image} alt={trip.imageAlt} loading="lazy" />
+                        <span className="trip-tag">{trip.category}</span>
+                        <span className="trip-image-arrow"><ArrowIcon diagonal /></span>
+                      </a>
+                      <div className="trip-body">
+                        <div className="trip-meta"><span>{trip.days}</span><span className="meta-dot" /><span>{trip.place}</span></div>
+                        <h3><a href={trip.url} {...safariLinkAttributes(trip.url)}>{trip.title}</a></h3>
+                        <div className="trip-foot">
+                          <span className="trip-price">{trip.price}</span>
+                          <a className="trip-details" href={trip.url} {...safariLinkAttributes(trip.url)}>View safari <ArrowIcon /></a>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="api-state">No matching packages are listed yet. <a href="/safaris">Browse all safaris</a> or ask us to plan a custom trip.</p>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+
+      <ReviewHighlights />
+      <Footer backHref="/destinations" backLabel="Back to destinations ↑" />
+    </>
+  )
+}
+
+function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [trips, setTrips] = useState<Trip[]>([])
+  const [loading, setLoading] = useState(page.showPackages)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const schemaType = page.kind === 'guide'
+      ? 'Article'
+      : page.kind === 'destination'
+        ? 'TouristDestination'
+        : 'CollectionPage'
+    updatePageMetadata(
+      page.title,
+      page.description,
+      `/${page.path}`,
+      undefined,
+      schemaType,
+      [page.primaryKeyword, ...page.secondaryKeywords],
+      page.faqs,
+    )
+  }, [page])
+
+  useEffect(() => {
+    if (!page.showPackages) return
+    const controller = new AbortController()
+    getSafaris({ ...page.filters, limit: 6 }, controller.signal)
+      .then((response) => setTrips(response.items))
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) setError(getErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [page])
+
+  const parent = page.kind === 'safari'
+    ? { label: 'Kenya Safaris', href: '/safaris/' }
+    : page.kind === 'destination'
+      ? { label: 'Destinations', href: '/destinations/' }
+      : { label: page.kind === 'guide' ? 'Travel Guide' : 'Experiences' }
+
+  return (
+    <>
+      <AnnouncementBar />
+      <header className="site-header">
+        <div className="header-inner">
+          <Brand homeHref="/" />
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="catalog-hero">
+          <div className="page-width">
+            <nav className="breadcrumbs" aria-label="Breadcrumb">
+              <a href="/">Home</a><span>/</span>
+              {parent.href ? <a href={parent.href}>{parent.label}</a> : <span>{parent.label}</span>}
+              <span>/</span><span aria-current="page">{page.label}</span>
+            </nav>
+            <p className="eyebrow"><span className="eyebrow-line" /> {parent.label}</p>
+            <h1>{page.label}</h1>
+            <p className="catalog-hero-copy">{page.introduction}</p>
+          </div>
+        </section>
+
+        <section className="seo-landing-content page-width">
+          {page.sections.map((section) => (
+            <article key={section.heading}>
+              <h2>{section.heading}</h2>
+              <p>{section.text}</p>
+            </article>
+          ))}
+          {page.externalLink && (
+            <a className="text-link" href={page.externalLink.href} target="_blank" rel="noreferrer">
+              {page.externalLink.label} <ArrowIcon diagonal />
+            </a>
+          )}
+          {page.relatedLinks && page.relatedLinks.length > 0 && (
+            <nav className="seo-related-links" aria-label="Related safari pages">
+              <h2>Explore related journeys and guides</h2>
+              <div>
+                {page.relatedLinks.map((link) => (
+                  <a className="text-link" href={link.href} key={link.href}>{link.label} <ArrowIcon /></a>
+                ))}
+              </div>
+            </nav>
+          )}
+        </section>
+
+        <EditorialSections sections={page.detailSections} />
+        <DocumentedItineraries itineraries={page.documentedItineraries} />
+        <FrequentlyAskedQuestions faqs={page.faqs} />
+
+        {page.showPackages && (
+          <section className="seo-landing-packages page-width" aria-labelledby="landing-packages-title">
+            <div className="catalog-heading">
+              <div>
+                <p className="eyebrow"><span className="eyebrow-line" /> Explore current listings</p>
+                <h2 id="landing-packages-title">{page.packageHeading ?? `${page.label} packages`}</h2>
+              </div>
+              <a className="text-link" href="/safaris/">Browse all Kenya safaris <ArrowIcon /></a>
+            </div>
+            {loading ? (
+              <p className="api-state" role="status">Loading matching safari packages…</p>
+            ) : error ? (
+              <div className="api-state" role="alert">
+                <p>We couldn’t load matching safari packages: {error}</p>
+                <a className="text-link" href="/safaris/">Browse all safari packages <ArrowIcon /></a>
+              </div>
+            ) : trips.length ? (
+              <div className="catalog-grid">
+                {trips.map((trip) => (
+                  <article className="trip-card catalog-card" key={trip.slug}>
+                    <a className="trip-image-link" href={trip.url} {...safariLinkAttributes(trip.url)} aria-label={`View ${trip.title}`}>
+                      <img className="trip-image" src={trip.image} alt={trip.imageAlt} loading="lazy" />
+                      <span className="trip-tag">{trip.category}</span>
+                      <span className="trip-image-arrow"><ArrowIcon diagonal /></span>
+                    </a>
+                    <div className="trip-body">
+                      <div className="trip-meta"><span>{trip.days}</span><span className="meta-dot" /><span>{trip.place}</span></div>
+                      <h3><a href={trip.url} {...safariLinkAttributes(trip.url)}>{trip.title}</a></h3>
+                      <div className="trip-foot">
+                        <span className="trip-price">{trip.price}</span>
+                        <a className="trip-details" href={trip.url} {...safariLinkAttributes(trip.url)}>View safari <ArrowIcon /></a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="empty-results">
+                <p>No published packages currently match this category. We have not substituted unrelated trips; contact the team to check current options.</p>
+                <a className="text-link" href="/#contact">Ask our Kenya safari team <ArrowIcon /></a>
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="catalog-cta">
+          <div className="page-width catalog-cta-inner">
+            <div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Plan with a local team</p>
+              <h2>Make your Kenya<br />journey <em>your own.</em></h2>
+            </div>
+            <div>
+              <p>Browse current safari packages or contact us to check options for your dates and travel plans.</p>
+              <a className="button button-gold" href="/#contact">Contact us <ArrowIcon /></a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <ReviewHighlights />
+      <Footer backHref="/safaris/" backLabel="Back to Kenya safaris ↑" />
+    </>
+  )
+}
+
 function SafarisPage() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
   const [category, setCategory] = useState<SafariCategory | 'All styles'>(() => (
     getSafariFilterFromQuery('category', safariCategories) ?? 'All styles'
   ))
-  const [destination, setDestination] = useState('Any destination')
-  const [duration, setDuration] = useState('')
+  const [destination, setDestination] = useState(() => (
+    new URLSearchParams(window.location.search).get('destination') ?? 'Any destination'
+  ))
+  const [duration, setDuration] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return safariDurationOptions.find((option) => (
+      String(option.min) === params.get('durationMin') &&
+      (option.max === undefined ? null : String(option.max)) === params.get('durationMax')
+    ))?.value ?? ''
+  })
   const [trips, setTrips] = useState<Trip[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -1628,7 +2350,14 @@ function SafarisPage() {
   const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
-    document.title = 'All Kenya Safaris | Frenzy Adventures'
+    updatePageMetadata(
+      'Kenya Safari Packages & Tours | Frenzy Adventures',
+      'Browse private Kenya safari packages, compare destinations and experiences, and find a journey tailored to your dates and travel style.',
+      '/safaris',
+      undefined,
+      'CollectionPage',
+      ['Kenya safari packages', 'Kenya safari tours', 'private Kenya safari tours', 'affordable Kenya safaris'],
+    )
   }, [])
 
   useEffect(() => {
@@ -1714,9 +2443,7 @@ function SafarisPage() {
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
             <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
-            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
-            <a href="/about" onClick={() => setMenuOpen(false)}>About Us</a>
-            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
             <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
             <LanguageSelector />
             <InquiryButton onOpen={() => setMenuOpen(false)} />
@@ -1731,7 +2458,7 @@ function SafarisPage() {
               <a href="/">Home</a><span>/</span><span aria-current="page">Safari packages</span>
             </nav>
             <p className="eyebrow"><span className="eyebrow-line" /> A little more wild, your way</p>
-            <h1>Find your next<br /><em>great escape.</em></h1>
+            <h1>Kenya safari<br /><em>packages.</em></h1>
             <p className="catalog-hero-copy">Browse the journeys, wild places, and coast-to-savannah escapes we love sharing.</p>
           </div>
         </section>
@@ -2036,13 +2763,34 @@ function SafariDetailPage({ slug }: { slug: string }) {
   }, [retryCount, slug])
 
   useEffect(() => {
-    document.title = safari ? `${safari.title} | Frenzy Adventures` : 'Safari details | Frenzy Adventures'
-  }, [safari])
+    if (!safari) return
+
+    updatePageMetadata(
+      `${safari.title} (${safari.days}) | Frenzy Adventures`,
+      safari.summary || 'Explore this Kenya safari itinerary, pricing, and travel details with Frenzy Adventures.',
+      `/safaris/${encodeURIComponent(slug)}`,
+      safari.images.find((image) => image.isCover)?.url ?? safari.images[0]?.url,
+      'TouristTrip',
+      [`${safari.title} ${safari.days} safari`, ...safari.place.split(', '), safari.startingPoint].filter(Boolean),
+    )
+  }, [safari, slug])
 
   const coverImage = safari?.images.find((image) => image.isCover) ?? safari?.images[0]
   const bookingLink = safari
     ? whatsappFor(`Hello Frenzy Adventures, I’d like to enquire about the ${safari.title}.`)
     : whatsapp
+  const placeAndSummary = `${safari?.place ?? ''} ${safari?.summary ?? ''}`.toLowerCase()
+  const relatedSafariPages = [
+    { match: 'maasai mara', label: 'Maasai Mara safari information', href: '/destinations/maasai-mara/' },
+    { match: 'amboseli', label: 'Amboseli safari information', href: '/destinations/amboseli/' },
+    { match: 'tsavo east', label: 'Tsavo East destination guide', href: '/destinations/tsavo-east/' },
+    { match: 'tsavo west', label: 'Tsavo West destination guide', href: '/destinations/tsavo-west/' },
+    { match: 'lake nakuru', label: 'Lake Nakuru destination guide', href: '/destinations/lake-nakuru/' },
+    { match: 'lake naivasha', label: 'Lake Naivasha destination guide', href: '/destinations/lake-naivasha/' },
+    { match: 'samburu', label: 'Samburu destination guide', href: '/destinations/samburu/' },
+    { match: 'migration', label: 'Great Wildebeest Migration guide', href: '/experiences/wildebeest-migration/' },
+  ].filter((link) => placeAndSummary.includes(link.match))
+  const vehicleOptions = [...new Set(safari?.pricingOptions.map((option) => option.vehicle).filter((vehicle): vehicle is string => Boolean(vehicle)) ?? [])]
 
   return (
     <>
@@ -2061,10 +2809,8 @@ function SafariDetailPage({ slug }: { slug: string }) {
             <span />
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
-            <a href="/safaris" onClick={() => setMenuOpen(false)}>Safari Experiences</a>
-            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
-            <a href="/about" onClick={() => setMenuOpen(false)}>About Us</a>
-            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact / Book Your Safari</a>
             <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
             <LanguageSelector />
             <InquiryButton onOpen={() => setMenuOpen(false)} />
@@ -2104,6 +2850,14 @@ function SafariDetailPage({ slug }: { slug: string }) {
                     <p className="eyebrow"><span className="eyebrow-line" /> The journey</p>
                     <h2>{safari.days} in the wild.</h2>
                     <p>{safari.summary || 'Get in touch with our local team to tailor this safari to your plans.'}</p>
+                    <dl className="safari-overview-facts">
+                      <div><dt>Duration</dt><dd>{safari.days}</dd></div>
+                      <div><dt>Route</dt><dd>{safari.place}</dd></div>
+                      <div><dt>Starting point</dt><dd>{safari.startingPoint}</dd></div>
+                      {vehicleOptions.length > 0 && (
+                        <div><dt>Vehicle options listed</dt><dd>{vehicleOptions.join(', ')}</dd></div>
+                      )}
+                    </dl>
                   </section>
 
                   {safari.itinerary.length > 0 && (
@@ -2173,6 +2927,17 @@ function SafariDetailPage({ slug }: { slug: string }) {
                       )}
                     </section>
                   )}
+                  {relatedSafariPages.length > 0 && (
+                    <nav className="safari-related-links" aria-label="Related destination and experience guides">
+                      <h2>Explore this route</h2>
+                      <div>
+                        {relatedSafariPages.map((link) => (
+                          <a className="text-link" href={link.href} key={link.href}>{link.label} <ArrowIcon /></a>
+                        ))}
+                        <a className="text-link" href="/travel-guide/safari-itineraries/">Kenya safari itinerary guide <ArrowIcon /></a>
+                      </div>
+                    </nav>
+                  )}
                   <SafariBookingForm safari={safari} />
                 </div>
 
@@ -2241,6 +3006,10 @@ function App() {
   if (pathname === '/about') return <AboutPage />
   if (pathname === '/safaris') return <SafarisPage />
   if (pathname === '/gallery') return <GalleryPage />
+  if (pathname === '/destinations') return <DestinationsPage />
+  const landingPage = getSeoLandingPage(pathname)
+  if (landingPage) return <CuratedLandingPage page={landingPage} />
+  if (pathname.startsWith('/destinations/')) return <DestinationDetailPage slug={pathname.slice('/destinations/'.length)} />
   if (pathname.startsWith('/safaris/')) return <SafariDetailPage slug={pathname.slice('/safaris/'.length)} />
   return <HomePage />
 }
