@@ -16,6 +16,7 @@ import {
 import {
   getDestinationEnrichment,
   getSeoLandingPage,
+  lakeBogoriaSafariGuide,
   siteNavigationMenus,
   type SeoLandingPage,
 } from './seoContent'
@@ -113,6 +114,45 @@ function updatePageMetadata(
   })
 }
 
+function EditorialText({
+  text,
+  links = [],
+  highlights = [],
+  italics = [],
+}: {
+  text: string
+  links?: Array<{ text: string; href: string }>
+  highlights?: string[]
+  italics?: string[]
+}) {
+  const terms = [...new Set([...links.map((link) => link.text), ...highlights, ...italics])]
+    .sort((first, second) => second.length - first.length)
+
+  if (!terms.length) return text
+
+  const expression = new RegExp(
+    `(${terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+    'gi',
+  )
+
+  return text.split(expression).map((part, index) => {
+    const link = links.find((item) => item.text.toLowerCase() === part.toLowerCase())
+    const isHighlighted = highlights.some((phrase) => phrase.toLowerCase() === part.toLowerCase())
+    const isItalicized = italics.some((phrase) => phrase.toLowerCase() === part.toLowerCase())
+    if (link) {
+      const className = isHighlighted ? 'kenya-inline-link seo-inline-highlight' : 'kenya-inline-link'
+      return <a className={className} href={link.href} key={index}>{part}</a>
+    }
+    if (isHighlighted) {
+      return <strong className="seo-inline-highlight" key={index}>{part}</strong>
+    }
+    if (isItalicized) {
+      return <em key={index}>{part}</em>
+    }
+    return part
+  })
+}
+
 function EditorialSections({ sections }: { sections?: SeoLandingPage['detailSections'] }) {
   if (!sections?.length) return null
 
@@ -121,9 +161,29 @@ function EditorialSections({ sections }: { sections?: SeoLandingPage['detailSect
       {sections.map((section) => (
         <article className="seo-editorial-section" key={section.heading}>
           <h2>{section.heading}</h2>
-          {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph}>
+              <EditorialText
+                text={paragraph}
+                links={section.inlineLinks}
+                highlights={section.highlightedPhrases}
+                italics={section.italicizedPhrases}
+              />
+            </p>
+          ))}
           {section.bullets && (
-            <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>
+            <ul>
+              {section.bullets.map((item) => (
+                <li key={item}>
+                  <EditorialText
+                    text={item}
+                    links={section.inlineLinks}
+                    highlights={section.highlightedPhrases}
+                    italics={section.italicizedPhrases}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
         </article>
       ))}
@@ -183,6 +243,183 @@ function DocumentedItineraries({ itineraries }: { itineraries?: SeoLandingPage['
           </div>
         </article>
       ))}
+    </section>
+  )
+}
+
+type LakeBogoriaPriceRow = {
+  group: string
+  economy: string
+  comfort: string
+  luxury: string
+}
+
+function LakeBogoriaPriceTable({ rows, label }: { rows: LakeBogoriaPriceRow[]; label: string }) {
+  return (
+    <div className="safari-pricing-table-wrap">
+      <table aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">Group size</th>
+            <th scope="col">Economy</th>
+            <th scope="col">Comfort</th>
+            <th scope="col">Luxury</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.group}>
+              <td>{row.group}</td>
+              <td>{row.economy}</td>
+              <td>{row.comfort}</td>
+              <td>{row.luxury}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function LakeBogoriaSafariGuide() {
+  const guide = lakeBogoriaSafariGuide
+
+  return (
+    <section className="lake-bogoria-guide safari-detail-content page-width" aria-label="Lake Bogoria safari details">
+      <div className="safari-detail-grid">
+        <div className="safari-detail-main">
+          <section className="safari-detail-intro" id="bogoria-three-day">
+            <p className="eyebrow"><span className="eyebrow-line" /> The journey · {guide.routes[0].title}</p>
+            <h2 id="lake-bogoria-guide-title">3 days in the wild.</h2>
+            <p>{guide.multiLake.overview}</p>
+            <dl className="safari-overview-facts">
+              <div><dt>Duration</dt><dd>3 days</dd></div>
+              <div><dt>Route</dt><dd>{guide.multiLake.route}</dd></div>
+              <div><dt>Starting point</dt><dd>Nairobi, round trip</dd></div>
+              <div><dt>Vehicle in source</dt><dd>Private 4x4 pop-top Jeep</dd></div>
+            </dl>
+          </section>
+
+          <aside className="lake-bogoria-source-note" aria-label="Important pricing and availability note">
+            <strong>Brochure information</strong>
+            <p>
+              These routes, stays, inclusions, and rates come from an undated brochure and are not confirmed current
+              offers. The three-day season dates have no year, and the six-day rates have no dates listed. Confirm
+              availability, access, and a current quote with <a href="/#contact">our team</a>. Flamingo sightings vary by season.
+            </p>
+          </aside>
+
+          <section className="safari-itinerary" aria-labelledby="bogoria-route-highlights">
+            <p className="eyebrow"><span className="eyebrow-line" /> Lake by lake</p>
+            <h2 id="bogoria-route-highlights">Your route highlights</h2>
+            <div className="safari-itinerary-list">
+              {guide.multiLake.lakeHighlights.map((highlight, index) => (
+                <article className="safari-day" key={highlight.lake}>
+                  <span className="safari-day-number">
+                    {index === guide.multiLake.lakeHighlights.length - 1 ? 'FINAL STOP' : `STOP ${String(index + 1).padStart(2, '0')}`}
+                  </span>
+                  <div>
+                    <h3>{highlight.lake}</h3>
+                    <p>{highlight.details}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="safari-itinerary" aria-labelledby="bogoria-other-routes">
+            <p className="eyebrow"><span className="eyebrow-line" /> More route options</p>
+            <h2 id="bogoria-other-routes">Other safaris that include Bogoria</h2>
+            <div className="safari-itinerary-list">
+              {guide.routes.slice(1).map((route, index) => (
+                <article className="safari-day" key={route.title}>
+                  <span className="safari-day-number">ROUTE {String(index + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{route.title}</h3>
+                    <p>{route.details}</p>
+                    {index === 0 && <a className="text-link" href="#bogoria-six-day-rates">See six-day base rates <ArrowIcon /></a>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="safari-inclusions" aria-label="Three-day safari inclusions and exclusions">
+            <div>
+              <h2>Price includes</h2>
+              <ul>{guide.multiLake.included.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+            <div>
+              <h2>Not included</h2>
+              <ul>{guide.multiLake.excluded.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+          </section>
+
+          <section className="safari-pricing" id="bogoria-three-day-rates" aria-labelledby="bogoria-three-day-rates-title">
+            <p className="eyebrow"><span className="eyebrow-line" /> Seasonal rates in source</p>
+            <h2 id="bogoria-three-day-rates-title">3-day Multi-Lake Safari prices</h2>
+            <p className="safari-pricing-note">USD per person sharing a double/twin en-suite room. Single-room extras are shown separately; season dates are undated brochure figures.</p>
+            {guide.multiLake.threeDayRates.map((season) => (
+              <section className="lake-bogoria-rate-season" key={season.season}>
+                <h3>{season.season} season <span>{season.dates}</span></h3>
+                <LakeBogoriaPriceTable rows={season.rows} label={`${season.season} season 3-day multi-lake safari rates`} />
+              </section>
+            ))}
+          </section>
+
+          <section className="safari-pricing" id="bogoria-six-day-rates" aria-labelledby="bogoria-six-day-title">
+            <p className="eyebrow"><span className="eyebrow-line" /> Base rates in source</p>
+            <h2 id="bogoria-six-day-title">6-Day Nakuru, Bogoria, Naivasha &amp; Maasai Mara</h2>
+            <p className="safari-pricing-note">USD per person. The source does not specify season dates or room-sharing terms for these figures.</p>
+            {guide.multiLake.sixDayRates.map((season) => (
+              <section className="lake-bogoria-rate-season" key={season.season}>
+                <h3>{season.season} season</h3>
+                <LakeBogoriaPriceTable rows={season.rows} label={`${season.season} season 6-day safari base prices`} />
+              </section>
+            ))}
+          </section>
+
+          <section className="safari-inclusions lake-bogoria-detail-lists" aria-label="Additional pricing and accommodation details">
+            <div>
+              <h2>Pricing rules in the source</h2>
+              <ul>{guide.multiLake.pricingRules.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+            <div>
+              <h2>Nakuru accommodation</h2>
+              <ul>
+                {guide.multiLake.nakuruAccommodation.map((stay) => (
+                  <li key={stay.level}><strong>{stay.level}:</strong> {stay.stays}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <aside className="safari-detail-sidebar">
+          <section className="safari-price-card" aria-labelledby="bogoria-planning-title">
+            <p className="eyebrow"><span className="eyebrow-line" /> Start planning</p>
+            <h2 id="bogoria-planning-title">Ask about this safari</h2>
+            <p className="safari-price-note">The brochure route is not confirmed as currently bookable. Ask us to check your dates, current itinerary, and final price.</p>
+            <a className="button button-gold safari-booking-button" href="/#contact">Check availability <ArrowIcon /></a>
+            <a className="safari-source-link" href="/safaris/">Browse current safari packages <ArrowIcon /></a>
+          </section>
+
+          <section className="safari-price-card lake-bogoria-sidebar-card" aria-labelledby="bogoria-accommodation-title">
+            <p className="eyebrow"><span className="eyebrow-line" /> Stays in the brochure</p>
+            <h2 id="bogoria-accommodation-title">Where to stay</h2>
+            {guide.accommodation.map((stay) => (
+              <article className="lake-bogoria-accommodation" key={stay.safari}>
+                <h3>{stay.safari}</h3>
+                <ul>
+                  <li><strong>Luxury:</strong> {stay.luxury}</li>
+                  <li><strong>Comfort:</strong> {stay.comfort}</li>
+                  <li><strong>Economy:</strong> {stay.economy}</li>
+                </ul>
+              </article>
+            ))}
+          </section>
+        </aside>
+      </div>
     </section>
   )
 }
@@ -2012,7 +2249,7 @@ function DestinationDetailPage({ slug }: { slug: string }) {
     if (!destination) return
     updatePageMetadata(
       `${destination.name} Safari Tours | Frenzy Adventures`,
-      destination.summary || `${destination.detail}. Plan a Kenya safari to ${destination.name} with Frenzy Adventures and our local travel team.`,
+      editorial?.summary || destination.summary || `${destination.detail}. Plan a Kenya safari to ${destination.name} with Frenzy Adventures and our local travel team.`,
       `/destinations/${destination.slug}`,
       destination.image,
       'TouristDestination',
@@ -2091,12 +2328,102 @@ function DestinationDetailPage({ slug }: { slug: string }) {
                 <h2>Discover {destination.name}</h2>
               </div>
               <div className="destination-story-copy">
-                <p>{destination.summary || destination.detail}</p>
-                <p>Our Kenya-based team can help you choose an itinerary and make the most of your time in the wild.</p>
+                <p>
+                  <EditorialText
+                    text={editorial?.summary || destination.summary || destination.detail}
+                    links={editorial?.summaryLinks}
+                  />
+                </p>
+                <p>
+                  Our <a className="kenya-inline-link" href="/about/">Kenya-based team</a> can help you choose an itinerary
+                  and make the most of your time in the wild.
+                </p>
                 <a className="text-link" href="/safaris">Browse Kenya safari packages <ArrowIcon /></a>
               </div>
             </section>
 
+            {slug === 'maasai-mara' && (
+              <section className="destination-wildlife-feature page-width" aria-labelledby="mara-wildlife-title">
+                <div className="destination-wildlife-copy">
+                  <p className="eyebrow"><span className="eyebrow-line" /> Wildlife in the reserve</p>
+                  <h2 id="mara-wildlife-title">A landscape alive with wildlife.</h2>
+                  <p>
+                    The <a className="kenya-inline-link" href="/experiences/wildebeest-migration/">Great Wildebeest Migration</a>
+                    {' '}can bring herds across the plains, while <a className="kenya-inline-link" href="/experiences/big-five-safari/">lions and other Big Five wildlife</a>
+                    {' '}feature throughout the reserve. Movement and sightings vary naturally.
+                  </p>
+                  <p>
+                    Explore <a className="kenya-inline-link" href="/destinations/maasai-mara-conservancies/">Mara conservancies</a>
+                    {' '}and confirm current camp, access, and itinerary details before you travel.
+                  </p>
+                  <a className="text-link" href="/safaris/?q=Maasai%20Mara">Explore Mara safaris <ArrowIcon /></a>
+                </div>
+                <div className="about-visual destination-wildlife-visual" aria-label="Wildebeest and lions in the Maasai Mara">
+                  <div className="about-image-wrap">
+                    <img
+                      src={`${media}/2025/11/maasai-mara-2-650x450.webp`}
+                      alt="A herd of wildebeest gathered on the Maasai Mara plains"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="about-image-note"><span>01</span> Wildebeest on the plains</div>
+                  </div>
+                  <div className="about-image-secondary">
+                    <img
+                      src={`${media}/2025/11/lions-in-mara-relaxing-650x450.webp`}
+                      alt="Two lions resting in the Maasai Mara grassland"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className="about-stat-card">
+                    <strong>Big Five</strong>
+                    <span>Wildlife country</span>
+                  </div>
+                </div>
+              </section>
+            )}
+            {slug === 'amboseli' && (
+              <section className="destination-wildlife-feature page-width" aria-labelledby="amboseli-wildlife-title">
+                <div className="destination-wildlife-copy">
+                  <p className="eyebrow"><span className="eyebrow-line" /> Wildlife in the park</p>
+                  <h2 id="amboseli-wildlife-title">Elephants beneath open skies.</h2>
+                  <p>
+                    Amboseli’s plains and wetlands are known for large elephant herds, including tuskers. After heavy
+                    rainfall, the central basin can flood and draw wildlife; on clear days, Mount Kilimanjaro may rise
+                    beyond the horizon.
+                  </p>
+                  <p>
+                    Explore the park on a guided game drive and check current safari routes, seasonal conditions, and
+                    inclusions before you travel.
+                  </p>
+                  <a className="text-link" href="/safaris/?q=Amboseli">Explore Amboseli safaris <ArrowIcon /></a>
+                </div>
+                <div className="about-visual destination-wildlife-visual" aria-label="Elephants in Amboseli National Park">
+                  <div className="about-image-wrap">
+                    <img
+                      src={`${media}/2025/11/amboseli-national-2-650x450.webp`}
+                      alt="An elephant crossing the open plains of Amboseli National Park"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="about-image-note"><span>01</span> Elephants on the plains</div>
+                  </div>
+                  <div className="about-image-secondary">
+                    <img
+                      src={`${media}/2025/11/Amboseli-National-Park.jpg`}
+                      alt="Two elephants walking on a road in Amboseli National Park"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className="about-stat-card">
+                    <strong>Amboseli</strong>
+                    <span>Elephant country</span>
+                  </div>
+                </div>
+              </section>
+            )}
             <EditorialSections sections={editorial?.detailSections} />
             <FrequentlyAskedQuestions faqs={editorial?.faqs} />
 
@@ -2229,6 +2556,102 @@ function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
           </div>
         </section>
 
+        {page.path === 'destinations/lake-naivasha' && (
+          <section className="destination-wildlife-feature page-width" aria-labelledby="naivasha-feature-title">
+            <div className="destination-wildlife-copy">
+              <p className="eyebrow"><span className="eyebrow-line" /> Life around the lake</p>
+              <h2 id="naivasha-feature-title">Water, wildlife, and a quieter pace.</h2>
+              <p>
+                Lake Naivasha’s freshwater setting, abundant birdlife, and green shores make it a rewarding stop.
+                Elsamere’s gardens add a gentle lakeside pause, with wildlife sometimes wandering through.
+              </p>
+              <a className="text-link" href="/experiences/boat-safaris/">Explore boat safaris <ArrowIcon /></a>
+            </div>
+            <div className="about-visual destination-wildlife-visual" aria-label="Lake Naivasha at dusk and a giraffe at Elsamere">
+              <div className="about-image-wrap">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Quiet_dusk_over_Lake_Naivasha_%285232083375%29.jpg/960px-Quiet_dusk_over_Lake_Naivasha_%285232083375%29.jpg"
+                  alt="Twilight reflected on Lake Naivasha and its shoreline"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="about-image-note"><span>01</span> Dusk over Lake Naivasha</div>
+                <p className="destination-image-credit destination-image-credit-top">
+                  <a href="https://commons.wikimedia.org/wiki/File:Quiet_dusk_over_Lake_Naivasha_(5232083375).jpg" target="_blank" rel="noreferrer">
+                    Photo: McKay Savage (cropped)
+                  </a>
+                  {' · '}
+                  <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>
+                </p>
+              </div>
+              <div className="about-image-secondary">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/A_Visitor_at_Breakfast%2C_Elsamere_Lodge%2C_Naivasha_%2846980568444%29.jpg/960px-A_Visitor_at_Breakfast%2C_Elsamere_Lodge%2C_Naivasha_%2846980568444%29.jpg"
+                  alt="A giraffe walking through the gardens at Elsamere Lodge beside Lake Naivasha"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <p className="destination-image-credit">
+                  <a href="https://commons.wikimedia.org/wiki/File:A_Visitor_at_Breakfast,_Elsamere_Lodge,_Naivasha_(46980568444).jpg" target="_blank" rel="noreferrer">
+                    Photo: Ray in Manila (cropped)
+                  </a>
+                  {' · '}
+                  <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>
+                </p>
+              </div>
+              <div className="about-stat-card">
+                <strong>400+</strong>
+                <span>Bird species</span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {page.path === 'destinations/samburu' && (
+          <section className="destination-wildlife-feature page-width" aria-labelledby="samburu-feature-title">
+            <div className="destination-wildlife-copy">
+              <p className="eyebrow"><span className="eyebrow-line" /> Samburu National Reserve</p>
+              <h2 id="samburu-feature-title">A quieter safari, rooted in place.</h2>
+              <p>
+                Explore open northern landscapes and wildlife along the Ewaso Ng’iro River, with Samburu cultural
+                traditions adding another dimension to the journey. Community visits and safari routes vary, so ask
+                the team what can be arranged for your dates.
+              </p>
+              <a className="text-link" href="/#contact">Ask about Samburu itineraries <ArrowIcon /></a>
+            </div>
+            <div className="about-visual destination-wildlife-visual" aria-label="Scenes from Samburu National Reserve">
+              <div className="about-image-wrap">
+                <img
+                  src={`${media}/2025/11/Samburu-National-Park-650x450.jpg`}
+                  alt="Entrance gate to Samburu National Reserve"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="about-image-note"><span>01</span> Samburu National Reserve</div>
+              </div>
+              <div className="about-image-secondary">
+                <img
+                  src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Lioness_Samburu.jpg/960px-Lioness_Samburu.jpg"
+                  alt="A lioness beside the Ewaso Ng’iro River in Samburu National Reserve"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <p className="destination-image-credit">
+                  <a href="https://commons.wikimedia.org/wiki/File:Lioness_Samburu.jpg" target="_blank" rel="noreferrer">
+                    Photo: Julian Mason (cropped)
+                  </a>
+                  {' · '}
+                  <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>
+                </p>
+              </div>
+              <div className="about-stat-card">
+                <strong>Samburu</strong>
+                <span>Northern Kenya reserve</span>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="seo-landing-content page-width">
           {page.sections.map((section) => (
             <article key={section.heading}>
@@ -2254,6 +2677,7 @@ function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
         </section>
 
         <EditorialSections sections={page.detailSections} />
+        {page.path === 'destinations/lake-bogoria' && <LakeBogoriaSafariGuide />}
         <DocumentedItineraries itineraries={page.documentedItineraries} />
         <FrequentlyAskedQuestions faqs={page.faqs} />
 
@@ -2460,6 +2884,72 @@ function SafarisPage() {
             <p className="eyebrow"><span className="eyebrow-line" /> A little more wild, your way</p>
             <h1>Kenya safari<br /><em>packages.</em></h1>
             <p className="catalog-hero-copy">Browse the journeys, wild places, and coast-to-savannah escapes we love sharing.</p>
+          </div>
+        </section>
+
+        <section className="kenya-overview page-width" aria-labelledby="kenya-overview-title">
+          <div className="kenya-overview-copy">
+            <p className="eyebrow"><span className="eyebrow-line" /> Kenya tours and safaris</p>
+            <h2 id="kenya-overview-title">The birthplace of safari.</h2>
+            <p>
+              From <a className="kenya-inline-link" href="/destinations/mount-kenya/">Mount Kenya’s</a> green foothills
+              and the golden plains of the <a className="kenya-inline-link" href="/destinations/maasai-mara/">Maasai Mara</a>
+              to the <a className="kenya-inline-link" href="/kenya-safaris/diani-beach-extension/">Indian Ocean coast</a>,
+              Kenya brings together a remarkable range of landscapes. Its parks and reserves are home to the iconic{' '}
+              <a className="kenya-inline-link" href="/experiences/big-five-safari/">Big Five</a>: elephants, lions,
+              leopards, rhinos, and buffaloes.
+            </p>
+            <p>
+              As a locally owned operator, Frenzy Adventures pairs knowledgeable guides with tailor-made journeys.
+              Our six-seat <a className="kenya-inline-link" href="/experiences/4x4-land-cruiser-jeep/">4×4 Land Cruiser</a>
+              is equipped with a pop-up roof and long-range radio for days out in the wild.
+            </p>
+            <div className="kenya-overview-highlights">
+              <article>
+                <span>01</span>
+                <div>
+                  <h3>Local knowledge</h3>
+                  <p>Personal journeys shaped around your interests.</p>
+                </div>
+              </article>
+              <article>
+                <span>02</span>
+                <div>
+                  <h3>Ready for the wild</h3>
+                  <p>Room for six, with a pop-up roof for viewing.</p>
+                </div>
+              </article>
+            </div>
+            <a className="text-link kenya-overview-link" href="#catalog-title">Explore Kenya safaris <ArrowIcon /></a>
+          </div>
+          <div className="kenya-overview-gallery" aria-label="Landscapes across Kenya">
+            <figure className="kenya-overview-image kenya-overview-image-main">
+              <img
+                src={`${media}/2025/12/masaai-mara.jpg`}
+                alt="Open savannah and wildlife in the Maasai Mara"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>Maasai Mara · Open horizons</figcaption>
+            </figure>
+            <figure className="kenya-overview-image">
+              <img
+                src={`${media}/2025/11/Tsavo-National-Park.jpg`}
+                alt="Safari vehicle parked beside a lodge in Kenya"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>On safari · Ready for the next drive</figcaption>
+            </figure>
+            <figure className="kenya-overview-image">
+              <img
+                src={`${media}/2025/11/amboseli-national-2-650x450.webp`}
+                alt="Wildlife in Amboseli National Park"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>Amboseli · Big sky country</figcaption>
+            </figure>
           </div>
         </section>
 

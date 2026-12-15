@@ -20,7 +20,14 @@ export type SeoLandingPage = {
   packageHeading?: string
   externalLink?: { label: string; href: string }
   relatedLinks?: Array<{ label: string; href: string }>
-  detailSections?: Array<{ heading: string; paragraphs: string[]; bullets?: string[] }>
+  detailSections?: Array<{
+    heading: string
+    paragraphs: string[]
+    bullets?: string[]
+    inlineLinks?: Array<{ text: string; href: string }>
+    highlightedPhrases?: string[]
+    italicizedPhrases?: string[]
+  }>
   faqs?: Array<{ question: string; answer: string }>
   documentedItineraries?: Array<{
     title: string
@@ -32,7 +39,10 @@ export type SeoLandingPage = {
   }>
 }
 
-type SeoPageEnrichment = Pick<SeoLandingPage, 'detailSections' | 'faqs' | 'documentedItineraries'>
+type SeoPageEnrichment = Pick<SeoLandingPage, 'detailSections' | 'faqs' | 'documentedItineraries'> & {
+  summary?: string
+  summaryLinks?: Array<{ text: string; href: string }>
+}
 
 export const documentKeywordResearch = {
   commercial: [
@@ -187,16 +197,16 @@ export const safariLandingPages: SeoLandingPage[] = [
   {
     path: 'kenya-safaris/group',
     kind: 'safari',
-    label: 'Group Safaris',
-    title: 'Kenya Group Safaris | Frenzy Adventures',
-    description: 'Find Kenya safari packages that mention group travel and confirm vehicle, accommodation, and availability for your party.',
-    primaryKeyword: 'Kenya group safari',
-    secondaryKeywords: ['number of travelers', 'private safari tour', 'safari accommodation options'],
-    introduction: 'The brochure prices packages according to traveler numbers, but those dated figures are not current offers. We show matching published itineraries and can confirm present group arrangements on enquiry.',
-    sections: [{ heading: 'Plan around your group size', text: 'Tell us how many people are travelling, your departure point, and preferred dates. We will confirm vehicle and accommodation options for the package you choose.' }],
-    filters: { q: 'group safari' },
+    label: 'Short Group Safaris',
+    title: 'Short Group Safaris in Kenya | Frenzy Adventures',
+    description: 'Explore shorter Kenya safari options for groups and confirm the route, travel dates, and arrangements with our local team.',
+    primaryKeyword: 'short group safaris in Kenya',
+    secondaryKeywords: ['Kenya group safari', 'short Kenya safari', 'safari duration'],
+    introduction: 'A short group safari needs a route that makes good use of limited time. Browse published trips of up to three days that mention group travel, then confirm current availability and arrangements with our team.',
+    sections: [{ heading: 'Choose a short route that suits your group', text: 'Share your group size, dates, and preferred departure point. We can help check whether a listed short itinerary is suitable or discuss a tailor-made option.' }],
+    filters: { q: 'group', durationMax: 3 },
     showPackages: true,
-    packageHeading: 'Packages mentioning group arrangements',
+    packageHeading: 'Short packages mentioning group travel',
     relatedLinks: [
       { label: 'Private Kenya safaris', href: '/kenya-safaris/private/' },
       { label: 'Kenya safari costs and prices', href: '/travel-guide/kenya-safari-cost/' },
@@ -220,6 +230,97 @@ export const safariLandingPages: SeoLandingPage[] = [
       { label: 'Maasai Mara safari tours', href: '/destinations/maasai-mara/' },
     ],
   },
+  {
+    path: 'kenya-safaris/by-duration',
+    kind: 'safari',
+    label: 'Kenya Safaris by Duration',
+    title: 'Kenya Safaris by Duration | Frenzy Adventures',
+    description: 'Compare Kenya safari packages by trip length, from short wildlife breaks to longer multi-park journeys.',
+    primaryKeyword: 'Kenya safaris by duration',
+    secondaryKeywords: ['short Kenya safaris', 'multi-day Kenya safaris', 'Kenya safari itineraries'],
+    introduction: 'The right trip length depends on where you want to go and how much time you want to spend travelling between parks. Explore the current safari listings by duration and check each itinerary for the day-by-day route.',
+    sections: [
+      { heading: 'Short safaris: 1–3 days', text: 'Short trips can work well for a focused park visit or a safari from the coast. Review transfer times alongside the game-drive schedule when comparing itineraries.' },
+      { heading: 'Multi-day journeys: 4–7 days', text: 'With several days, you can compare routes that visit more than one park. Check the listed overnight stops and travel time between destinations.' },
+      { heading: 'Extended journeys: 8 days or more', text: 'Longer trips can combine several regions or add time at the coast. Confirm the full route, accommodation, and inclusions for your dates before booking.' },
+    ],
+    showPackages: false,
+    relatedLinks: [
+      { label: 'Browse 1–3 day safaris', href: '/safaris/?durationMin=1&durationMax=3' },
+      { label: 'Browse 4–7 day safaris', href: '/safaris/?durationMin=4&durationMax=7' },
+      { label: 'Browse safaris of 8+ days', href: '/safaris/?durationMin=8' },
+    ],
+    detailSections: [
+      { heading: 'Compare the itinerary, not only the number of days', paragraphs: ['Package durations do not tell the whole story. Check the start and end points, included transfers, time in each park, and whether the listed days include arrival or departure travel.', 'Published itineraries and availability can change. Ask us to confirm the route and current details for your travel dates.'] },
+    ],
+  },
+  {
+    path: 'kenya-safaris/starting-ending-points',
+    kind: 'safari',
+    label: 'Kenya Safaris by Starting or Ending Point',
+    title: 'Kenya Safaris by Starting or Ending Point | Frenzy Adventures',
+    description: 'Find Kenya safari packages that match your Nairobi or coast departure plans, and verify exact pickup and return arrangements.',
+    primaryKeyword: 'Kenya safari starting and ending points',
+    secondaryKeywords: ['Nairobi safari departure', 'Mombasa safari departure', 'Diani safari departure'],
+    introduction: 'A safari may start or finish in Nairobi, Mombasa, Diani, or another point specified in its itinerary. Search the published listings by location, then confirm the exact pickup, drop-off, and transfer arrangements for your trip.',
+    sections: [
+      { heading: 'Starting from Nairobi', text: 'Browse packages mentioning Nairobi and check the itinerary for the pickup point, park route, and final drop-off.' },
+      { heading: 'Starting from the coast', text: 'Some listed safaris depart from Mombasa or Diani. Confirm whether your accommodation is included in the pickup area and how the trip returns.' },
+    ],
+    showPackages: false,
+    relatedLinks: [
+      { label: 'Search safaris mentioning Nairobi', href: '/safaris/?q=Nairobi' },
+      { label: 'Search safaris mentioning Mombasa', href: '/safaris/?q=Mombasa' },
+      { label: 'Search safaris mentioning Diani', href: '/safaris/?q=Diani' },
+      { label: 'Browse all Kenya safaris', href: '/safaris/' },
+    ],
+    detailSections: [
+      { heading: 'Confirm both ends of your route', paragraphs: ['Search results may mention a location in a safari title, destination, or itinerary as well as a pickup point. Open the package details and ask us to confirm the actual start and end locations before you book.'] },
+    ],
+  },
+  {
+    path: 'kenya-safaris/lamu-island-extension',
+    kind: 'safari',
+    label: 'Lamu Island Safari Holiday Extensions',
+    title: 'Lamu Island Holiday Extensions | Frenzy Adventures',
+    description: 'Plan a Lamu Island stay alongside a Kenya safari and confirm the connecting travel and accommodation for your dates.',
+    primaryKeyword: 'Lamu Island safari holiday extension',
+    secondaryKeywords: ['Lamu Island holiday', 'Kenya safari and beach extension', 'Lamu travel planning'],
+    introduction: 'Add time on the coast after a Kenya safari with a Lamu Island stay. Ask our team to confirm how the island extension can fit your safari dates, including current transport and accommodation options.',
+    sections: [
+      { heading: 'Plan the connection from safari to island', text: 'Travel connections and stay options depend on your dates and chosen safari route. We will help check the practical details before confirming an extension.' },
+      { heading: 'Allow time to enjoy Lamu', text: 'Share how many nights you would like to spend on the island and whether you need the extension to connect with an international departure.' },
+    ],
+    showPackages: false,
+    relatedLinks: [
+      { label: 'Browse Kenya safari packages', href: '/safaris/' },
+      { label: 'Ask about a Lamu extension', href: '/#contact' },
+    ],
+    detailSections: [
+      { heading: 'Availability and inclusions', paragraphs: ['Lamu extension transport, accommodation, and activities are not currently listed as bookable packages in our safari catalogue. Contact us to confirm availability, pricing, and what is included for your travel dates.'] },
+    ],
+  },
+  {
+    path: 'kenya-safaris/diani-beach-extension',
+    kind: 'safari',
+    label: 'Diani Beach Safari Holiday Extensions',
+    title: 'Diani Beach Safari Holiday Extensions | Frenzy Adventures',
+    description: 'Explore safari and beach packages with time in Diani, and confirm the stay, transfers, and inclusions for your dates.',
+    primaryKeyword: 'Diani Beach safari holiday extension',
+    secondaryKeywords: ['Diani safari packages', 'Kenya safari and beach holiday', 'Diani Beach extension'],
+    introduction: 'Combine wildlife viewing with time on the coast. Current listings include safari and beach stays connected with Diani; compare the published route and ask us to verify accommodation, transfers, and availability.',
+    sections: [
+      { heading: 'Combine a safari with a Diani stay', text: 'Some listed packages pair a Diani beach stay with time in Kenya’s parks. Review the itinerary to see how many nights are allocated to the coast and where the safari begins and ends.' },
+      { heading: 'Check the details for your dates', text: 'Accommodation, transfer arrangements, and package inclusions can vary. Confirm the current details with our team before making travel plans.' },
+    ],
+    filters: { destination: 'Diani' },
+    showPackages: true,
+    packageHeading: 'Current safari and beach packages mentioning Diani',
+    relatedLinks: [
+      { label: 'Browse all Kenya safari packages', href: '/safaris/' },
+      { label: 'Ask about a Diani extension', href: '/#contact' },
+    ],
+  },
 ]
 
 export const destinationLandingPages: SeoLandingPage[] = [
@@ -228,10 +329,10 @@ export const destinationLandingPages: SeoLandingPage[] = [
     kind: 'destination',
     label: 'Tsavo East National Park',
     title: 'Tsavo East Safari Tours | Frenzy Adventures',
-    description: 'Explore Tsavo East safari packages and routes that feature the park’s open terrain, baobabs, and wildlife.',
+    description: 'Discover Tsavo East National Park’s arid plains, baobab trees, rivers, and wildlife, then explore current safari packages.',
     primaryKeyword: 'Tsavo East National Park safari',
     secondaryKeywords: ['Tsavo East safari tours', '4x4 Land Cruiser Jeep', 'Kenya wildlife safari'],
-    introduction: 'The supplied Kenya guide describes Tsavo East’s arid terrain, baobab trees, the Voi and Galana rivers, and the Yatta Plateau. Browse current package routes mentioning Tsavo East.',
+    introduction: 'Explore Kenya’s largest national park, where arid plains, baobab trees, river landscapes, and remarkable wildlife shape an expansive safari destination.',
     sections: [{ heading: 'Tsavo East safari routes', text: 'Frenzy Adventures’ published packages include Tsavo East routes, including trips that combine the park with Ngutuni Sanctuary or other southern Kenya parks. Open each itinerary to check its current details.' }],
     filters: { q: 'Tsavo East' },
     showPackages: true,
@@ -262,11 +363,11 @@ export const destinationLandingPages: SeoLandingPage[] = [
     kind: 'destination',
     label: 'Samburu National Reserve',
     title: 'Samburu Safari Tours | Frenzy Adventures',
-    description: 'Read about Samburu National Reserve and check whether current Kenya safari packages include the reserve.',
+    description: 'Explore Samburu National Reserve’s quiet wildlife viewing, semi-desert scenery, and distinctive Samburu cultural heritage.',
     primaryKeyword: 'Samburu National Reserve safari',
     secondaryKeywords: ['Samburu safari tours', 'Nairobi departure and return', 'Kenya safari itinerary'],
-    introduction: 'The supplied guide describes Samburu as a remote northern Kenya reserve near Mount Kenya, with riverine thickets and semi-desert landscapes. Check the current catalogue for matching trips.',
-    sections: [{ heading: 'Check current Samburu safari availability', text: 'The existing package catalogue may not contain a Samburu itinerary. Contact Frenzy Adventures to confirm whether a route can be arranged for your dates.' }],
+    introduction: 'Set in northern Kenya near Mount Kenya, Samburu National Reserve offers a tranquil retreat among riverine thickets, rugged terrain, and semi-desert landscapes.',
+    sections: [],
     filters: { q: 'Samburu' },
     showPackages: true,
     relatedLinks: [
@@ -296,11 +397,11 @@ export const destinationLandingPages: SeoLandingPage[] = [
     kind: 'destination',
     label: 'Lake Naivasha',
     title: 'Lake Naivasha Safari Tours | Frenzy Adventures',
-    description: 'Find Lake Naivasha safari routes featuring boat trips and guided walks where listed in a current itinerary.',
+    description: 'Discover Lake Naivasha’s freshwater, abundant birdlife, lakeside wildlife, and gardens at Elsamere.',
     primaryKeyword: 'Lake Naivasha safari',
     secondaryKeywords: ['boat safari', 'guided walking safari', 'Lake Naivasha itinerary'],
-    introduction: 'The supplied guide describes boat trips on Lake Naivasha and a guided walk on Crescent Island. Browse current itineraries and confirm the availability of each activity before booking.',
-    sections: [{ heading: 'Lake Naivasha boat and walking safaris', text: 'Boat rides and guided walks are described in the source material, but activity availability can change. Ask us to confirm which activities are included or available for your selected package.' }],
+    introduction: 'About an hour and a half north of Nairobi, Lake Naivasha is a tranquil freshwater lake known for its yellow-barked acacias, birdlife, and diverse wildlife.',
+    sections: [],
     filters: { q: 'Lake Naivasha' },
     showPackages: true,
     relatedLinks: [
@@ -365,11 +466,11 @@ export const destinationLandingPages: SeoLandingPage[] = [
     kind: 'destination',
     label: 'Lake Bogoria',
     title: 'Lake Bogoria Tours & Safaris | Frenzy Adventures',
-    description: 'Explore the Lake Bogoria stop described in the source multi-lakes itinerary and check current safari routes.',
+    description: 'Discover Lake Bogoria’s geysers, hot springs, and flamingos, then explore nearby Lake Baringo’s rugged terrain and birdlife.',
     primaryKeyword: 'Lake Bogoria safari',
     secondaryKeywords: ['Lake Bogoria tours', 'Lake Nakuru and Lake Naivasha safari', 'multi-lakes safari'],
-    introduction: 'The supplied multi-lakes itinerary includes Lake Bogoria alongside Nakuru, Baringo, and Naivasha. The brochure describes hot springs and geysers; confirm current route and access details before planning.',
-    sections: [{ heading: 'Lake Bogoria in a multi-lakes safari', text: 'The existing package catalogue may not list a Lake Bogoria itinerary. Browse matching packages and contact the team to check whether the multi-lake route is currently available.' }],
+    introduction: 'Lake Bogoria’s alkaline waters, geysers, hot springs, and flamingos make a striking contrast to nearby Lake Baringo’s rocky shores and rich birdlife.',
+    sections: [],
     filters: { q: 'Lake Bogoria' },
     showPackages: true,
     relatedLinks: [
@@ -382,13 +483,17 @@ export const destinationLandingPages: SeoLandingPage[] = [
     kind: 'destination',
     label: 'Nairobi National Park',
     title: 'Nairobi National Park Safaris | Frenzy Adventures',
-    description: 'Read about Nairobi National Park in the supplied Kenya guide and check current safari package listings.',
+    description: 'Discover Nairobi National Park, a 45-square-mile wildlife sanctuary within Kenya’s capital, known for its open plains, rhinos, and rare urban setting.',
     primaryKeyword: 'Nairobi National Park safari',
     secondaryKeywords: ['Nairobi safari', 'Nairobi departure and return', 'Kenya wildlife safari'],
-    introduction: 'The source guide describes Nairobi National Park as a wildlife destination beside Kenya’s capital. Search current packages for a listed visit and ask us to confirm availability.',
-    sections: [{ heading: 'Check current Nairobi National Park trips', text: 'Nairobi is also a departure point for many itineraries, but a Nairobi departure does not mean a package visits the national park. Review the route in each listing.' }],
+    introduction: 'Nairobi National Park brings wildlife, open plains, and river corridors into the heart of Kenya’s capital. This compact park offers a distinctive contrast between city life and the natural landscape.',
+    sections: [{ heading: 'Plan a park visit', text: 'A safari that departs from Nairobi does not necessarily visit Nairobi National Park. Check the route in each package and confirm current access and fees before travelling.' }],
     filters: { q: 'Nairobi National Park' },
     showPackages: true,
+    externalLink: {
+      label: 'Read the Nairobi National Park guide',
+      href: 'https://www.frenzyadventures.com/destination/nairobi-national-park/',
+    },
     relatedLinks: [
       { label: 'All Kenya safari packages', href: '/safaris/' },
       { label: 'Nairobi departure safaris', href: '/safaris/?q=Nairobi' },
@@ -829,21 +934,188 @@ export const travelGuidePages: SeoLandingPage[] = [
   },
 ]
 
+export const lakeBogoriaSafariGuide = {
+  routes: [
+    {
+      title: '3-Day Multi-Lake Safari',
+      details: 'Nakuru, Baringo, Bogoria, and Naivasha. The main four-lake route; full brochure details are below.',
+    },
+    {
+      title: '6-Day Lakes and Maasai Mara',
+      details: 'Day 2 links Nakuru, Bogoria, and Naivasha. The source estimates about 340 km and 6 hours for the day.',
+    },
+    {
+      title: '9-Day, 8-Night Northern Circuit',
+      details: 'Day 6 travels from Nakuru to Bogoria for the geothermal features, then onward to Naivasha; about 340 km and 6 hours in the source.',
+    },
+    {
+      title: '10-Day Best of Kenya',
+      details: 'Day 5 travels from Samburu to Bogoria. Day 6 explores its geothermal features before continuing to Naivasha.',
+    },
+    {
+      title: '12-Day Magical Kenya',
+      details: 'Day 7 goes from Ol Pejeta to Bogoria, about 230 km and 6 hours. Day 8 continues to Naivasha, about 160 km and 3 hours, with a boat ride to look for birdlife, crocodiles, and hippos noted in the source.',
+    },
+    {
+      title: 'Optional Bogoria swaps and add-ons',
+      details: 'The source also mentions Bogoria instead of Nakuru or as an add-on on a 5/6-day Amboseli–Naivasha–Nakuru route, a 7-day Amboseli–Naivasha–Nakuru–Mara route, and one Nakuru-to-Mara day.',
+    },
+  ],
+  accommodation: [
+    {
+      safari: '3-Day Multi-Lake',
+      luxury: 'Island Camp Baringo',
+      comfort: 'Bogoria Spa; Soi Safari Lodge',
+      economy: 'Roberts Camp',
+    },
+    {
+      safari: '9-, 10-, and 12-day safaris',
+      luxury: 'Lake Bogoria Spa Resort',
+      comfort: 'Lake Bogoria Spa Resort',
+      economy: 'Lake Bogoria Spa Resort',
+    },
+  ],
+  multiLake: {
+    route: 'Nairobi → Nakuru → Baringo → Bogoria → Naivasha → Nairobi',
+    overview: 'A three-day private trip across four Rift Valley lakes by road, boat, on foot, and by bicycle. The brochure describes a customizable itinerary, accommodation and meal choices, a multilingual driver-guide, and park fees as included. Confirm the current route, activities, vehicle, accommodation, and inclusions before booking.',
+    lakeHighlights: [
+      {
+        lake: 'Lake Nakuru National Park',
+        details: 'Rhino sanctuary, birdlife, escarpments, black rhinos, Rothschild’s giraffes, and lions. The source notes that flamingo numbers have declined.',
+      },
+      {
+        lake: 'Lake Baringo',
+        details: 'Rocky terrain, birdwatching, and boat trips to look for crocodiles and hippos.',
+      },
+      {
+        lake: 'Lake Bogoria',
+        details: 'Geysers, hot springs, alkaline shoreline, and flamingos when the season permits; cheetahs, baboons, and warthogs may also be seen.',
+      },
+      {
+        lake: 'Lake Naivasha',
+        details: 'Sailing to look for hippos and a guided walk on Crescent Island Game Sanctuary.',
+      },
+      {
+        lake: 'Manguo Swamp',
+        details: 'Listed as the final stop on the route.',
+      },
+    ],
+    included: [
+      'Airport and hotel transfers',
+      'Customized pop-top 4WD Land Cruiser',
+      'Experienced English-speaking or other-language driver-guide',
+      'Lodge or camp accommodation',
+      'Boat safaris at Naivasha and Baringo',
+      'Guided walking safari at Crescent Island',
+      'Game drives',
+      'Park entrance fees',
+      'All meals',
+      'Bottled water in the vehicle',
+      'Flying Doctors cover',
+      'Taxes and levies',
+    ],
+    excluded: ['Bottled and soft drinks', 'Personal items', 'Tips'],
+    pricingRules: [
+      'Children under 3 are free.',
+      'Children aged 3–12 pay 75% of the adult rate, with a $65 discount.',
+      'Children aged 12–18 receive a $65 discount.',
+      'A solo traveller pays the 2-person price plus 50%.',
+      'Christmas and New Year supplement per person per night: Economy $30, Comfort $40, Luxury $50.',
+      'Easter supplement in Low season: $35 per person per night at selected hotels.',
+      'Sarova Lion Hill adds $50 per person.',
+      'From 15–31 March, Low season rates apply at selected lodges and camps.',
+    ],
+    nakuruAccommodation: [
+      { level: 'Luxury', stays: 'Sarova Lion Hill Game Lodge; Flamingo Hill Tented Camp' },
+      { level: 'Comfort', stays: 'Lake Nakuru Sopa Lodge' },
+      { level: 'Economy', stays: 'Lake Nakuru Lodge' },
+    ],
+    threeDayRates: [
+      {
+        season: 'High',
+        dates: '3 Jan–31 Mar; 16 Oct–22 Dec (year not stated)',
+        rows: [
+          { group: '2 people', economy: '$865', comfort: '$895', luxury: '$920' },
+          { group: '4 people', economy: '$720', comfort: '$765', luxury: '$775' },
+          { group: '6 people', economy: '$660', comfort: '$690', luxury: '$710' },
+          { group: 'Single-room extra', economy: '$110', comfort: '$120', luxury: '$220' },
+        ],
+      },
+      {
+        season: 'Peak',
+        dates: '1 Jul–15 Oct; 23 Dec–2 Jan (year not stated)',
+        rows: [
+          { group: '2 people', economy: '$885', comfort: '$945', luxury: '$990' },
+          { group: '4 people', economy: '$730', comfort: '$790', luxury: '$815' },
+          { group: '6 people', economy: '$680', comfort: '$740', luxury: '$775' },
+          { group: 'Single-room extra', economy: '$120', comfort: '$140', luxury: '$220' },
+        ],
+      },
+      {
+        season: 'Low',
+        dates: '1 Apr–30 Jun (year not stated)',
+        rows: [
+          { group: '2 people', economy: '$775', comfort: '$815', luxury: '$885' },
+          { group: '4 people', economy: '$630', comfort: '$680', luxury: '$720' },
+          { group: '6 people', economy: '$600', comfort: '$620', luxury: '$680' },
+          { group: 'Single-room extra', economy: '—', comfort: '—', luxury: '—' },
+        ],
+      },
+    ],
+    sixDayRates: [
+      {
+        season: 'High',
+        rows: [
+          { group: '2 people', economy: '$1,445', comfort: '$1,590', luxury: '$1,615' },
+          { group: '4 people', economy: '$1,165', comfort: '$1,310', luxury: '$1,355' },
+          { group: '6 people', economy: '$1,080', comfort: '$1,220', luxury: '$1,250' },
+        ],
+      },
+      {
+        season: 'Peak',
+        rows: [
+          { group: '2 people', economy: '$1,530', comfort: '$1,720', luxury: '$2,165' },
+          { group: '4 people', economy: '$1,250', comfort: '$1,440', luxury: '$1,885' },
+          { group: '6 people', economy: '$1,155', comfort: '$1,350', luxury: '$1,790' },
+        ],
+      },
+      {
+        season: 'Low',
+        rows: [
+          { group: '2 people', economy: '$1,365', comfort: '$1,445', luxury: '$1,470' },
+          { group: '4 people', economy: '$1,080', comfort: '$1,165', luxury: '$1,185' },
+          { group: '6 people', economy: '$990', comfort: '$1,070', luxury: '$1,095' },
+        ],
+      },
+    ],
+  },
+}
+
 const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
   'maasai-mara': {
+    summary: 'Set in southwestern Kenya along the Tanzania border, the Maasai Mara National Reserve covers roughly 583 square miles of open grasslands and rolling hills, crossed by the Mara and Talek rivers. Named for the Maasai people, it supports lions, cheetahs, elephants, leopards, zebras, black rhinos, hippos, and abundant birdlife. Seasonal wildebeest migration can bring great herds across the plains; timing and sightings vary.',
+    summaryLinks: [{ text: 'Maasai Mara National Reserve', href: '/destinations/maasai-mara/' }],
     detailSections: [
       {
         heading: 'Landscape and setting',
         paragraphs: [
-          'The supplied guide places the Maasai Mara in south-western Kenya beside the Tanzania border. Its grasslands and rolling hills are crossed by the Mara and Talek rivers, shaping the open scenery visitors encounter on game drives.',
-          'The name connects the reserve to the Maasai people, whose presence and culture are part of the wider landscape. The guide describes a large reserve rather than a single viewing point, so routes and daily wildlife activity vary.',
+          'The reserve lies in south-western Kenya beside the Tanzania border, with broad grasslands, rolling hills, and the Mara and Talek rivers shaping its landscape. Its name honours the Maasai people, whose history is closely connected with this region.',
+          'The reserve covers about 583 square miles. Routes and wildlife activity vary across this wide area, so check the planned game-drive locations in your chosen itinerary.',
         ],
       },
       {
         heading: 'Wildlife and safari highlights',
         paragraphs: [
-          'The Mara is presented in the guide as Big Five country and as an important setting for the wildebeest migration. The brochure also describes game drives across plains and around the Mara River, with opportunities to look for predators and grazing herds.',
-          'Wildlife movement is seasonal and sightings cannot be promised. Use the itinerary to see which areas are planned and confirm current seasonal advice for your dates.',
+          'The Mara is known for its lions, cheetahs, elephants, leopards, zebras, black rhinos, hippos, and diverse birdlife. It is also celebrated for Big Five game viewing; drives across the plains and near the rivers offer opportunities to look for wildlife in its natural habitat.',
+          'During seasonal wildebeest migration, large herds may cross the plains in search of water. Wildlife movement and sightings vary, so ask for current seasonal guidance rather than relying on a guaranteed date or encounter.',
+        ],
+        inlineLinks: [
+          { text: 'Big Five', href: '/experiences/big-five-safari/' },
+          { text: 'wildebeest migration', href: '/experiences/wildebeest-migration/' },
+        ],
+        highlightedPhrases: [
+          'lions, cheetahs, elephants, leopards, zebras, black rhinos, hippos, and diverse birdlife',
+          'wildebeest migration',
         ],
         bullets: ['Big Five game-viewing drives', 'Mara and Talek river landscapes', 'Seasonal migration viewing, subject to wildlife movement'],
       },
@@ -852,6 +1124,10 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
         paragraphs: [
           'The source guide describes optional hot-air balloon rides and Maasai village visits; neither should be assumed to be included in a package. Ask the team to confirm current availability, arrangements, and any extra cost.',
           'Nairobi is the documented start and return point for several Mara itineraries. The brochure groups accommodation into comfort, luxury, and superior-luxury levels and names camps in the main reserve and Mara North/Mara Triangle areas. These are source references, not confirmation of current availability or game-drive access.',
+        ],
+        inlineLinks: [
+          { text: 'hot-air balloon rides', href: '/experiences/hot-air-balloon-safaris/' },
+          { text: 'Nairobi', href: '/kenya-safaris/starting-ending-points/' },
         ],
       },
     ],
@@ -862,27 +1138,52 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
     ],
   },
   amboseli: {
+    summary: 'Amboseli National Park in southern Kenya is one of the country’s best-known wildlife destinations, with open plains, wetlands, and views of Mount Kilimanjaro just across the Tanzanian border. Large elephant herds, including tuskers, share the park with hippos, buffalo, zebras, wildebeest, and hyenas, with occasional sightings of lions and wild dogs. Heavy rains can flood the central basin and draw wildlife; sightings and mountain views depend on conditions. Amboseli has been a UNESCO-MAB Biosphere Reserve since 1991, reflecting its ecological value and the importance of local community involvement.',
+    summaryLinks: [{ text: 'elephant herds', href: '/experiences/big-five-safari/' }],
     detailSections: [
       {
         heading: 'Amboseli’s landscape',
         paragraphs: [
-          'The PDF describes Amboseli beneath views of Mount Kilimanjaro, with open plains, seasonal wetlands and swamps, and observation points. Kilimanjaro stands across the border in Tanzania; the safari destination and park featured here are in Kenya.',
-          'The guide notes that rain can change the central basin and wetland conditions. Mountain views are weather-dependent, so they should be treated as a possibility rather than a guarantee.',
+          'Amboseli lies in southern Kenya near the Tanzanian border. Its open plains, wetlands, and central basin sit beneath views of Mount Kilimanjaro, Africa’s highest peak, which rises across the border in Tanzania.',
+          'Heavy rainfall can flood the central basin and attract wildlife. Conditions change through the year, and clear views of Kilimanjaro depend on the weather.',
         ],
+        highlightedPhrases: ['Kilimanjaro'],
       },
       {
         heading: 'Elephants, wildlife and birdlife',
         paragraphs: [
-          'Amboseli is especially associated in the source with large elephant gatherings, including tuskers. It also mentions hippos, buffalo, zebra, wildebeest, hyenas, and occasional lion and wild-dog sightings, as well as waterfowl around the wet areas.',
-          'Game drives are the main documented activity. The brochure also describes an optional Maasai village visit arranged with the driver-guide; confirm whether it can be arranged and what it involves.',
+          'The park is renowned for its large elephant gatherings, including tuskers. Hippos, buffalo, zebras, wildebeest, hyenas, and waterbirds also inhabit the area, while lions and wild dogs are seen less often.',
+          'Game drives explore the plains and wetland habitats. Wildlife is free-ranging, so sightings vary from one trip and season to another.',
+        ],
+        inlineLinks: [{ text: 'elephant gatherings', href: '/experiences/big-five-safari/' }],
+        highlightedPhrases: [
+          'elephant gatherings',
+          'Hippos',
+          'buffalo',
+          'zebras',
+          'wildebeest',
+          'hyenas',
+          'waterbirds',
+          'lions',
+          'wild dogs',
+          'Game drives',
+          'wetland habitats',
+          'Elephant viewing',
+          'Kilimanjaro',
         ],
         bullets: ['Elephant viewing across the plains', 'Swamps and waterfowl below observation areas', 'Game drives with views of Kilimanjaro when conditions allow'],
       },
       {
         heading: 'Itineraries and practical planning',
         paragraphs: [
-          'Existing Frenzy Adventures listings include a three-day Amboseli safari from Nairobi and multi-park routes linking Amboseli with Tsavo. Open the package page for the listed daily plan, accommodation, and inclusions.',
-          'The source brochure describes Nairobi hotel, residence, or airport pickup for its Nairobi-to-Nairobi route. Confirm the pickup point, drive times, accommodation category, and current activity arrangements before booking.',
+          'Frenzy Adventures listings include a three-day Amboseli safari from Nairobi and multi-park routes linking Amboseli with Tsavo. Open each package page for its daily plan, accommodation, and inclusions.',
+          'Amboseli is part of the UNESCO-MAB Biosphere Reserve programme, designated in 1991. The reserve supports biodiversity and local community participation. Confirm your pickup point, drive times, accommodation, and activity arrangements before booking.',
+        ],
+        inlineLinks: [{ text: 'Nairobi', href: '/kenya-safaris/starting-ending-points/' }],
+        highlightedPhrases: [
+          'three-day Amboseli safari',
+          'Nairobi',
+          'multi-park routes linking Amboseli with Tsavo',
         ],
       },
     ],
@@ -924,28 +1225,44 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
     ],
   },
   'tsavo-east': {
+    summary: 'Tsavo East National Park is Kenya’s largest national park, spanning 4,535 square miles of arid terrain, baobab-dotted plains, and river landscapes. Its wildlife includes the Big Five as well as rarer species such as oryx, lesser kudu, and klipspringer.',
     detailSections: [
       {
-        heading: 'Vast plains, rivers and red-earth scenery',
+        heading: 'Vast, arid landscapes',
         paragraphs: [
-          'The supplied guide describes Tsavo East as Kenya’s largest national park, with dry open terrain, prominent baobab trees, and the Yatta Plateau. The Voi and Galana rivers and Aruba Dam provide important features in the landscape.',
-          'The guide highlights the distinctive red dust around Tsavo elephants and broad stretches of grassland and savannah. The scale of the park means an itinerary’s route and time in each area matter.',
+          'Tsavo East National Park, the largest of Kenya’s national parks, spans an expansive 4,535 square miles. Its landscape is characterized by sprawling, arid terrain adorned with colossal baobab trees, creating an ideal setting for encountering the famed Big Five.',
+        ],
+        inlineLinks: [{ text: 'Big Five', href: '/experiences/big-five-safari/' }],
+        highlightedPhrases: [
+          'largest of Kenya’s national parks',
+          'sprawling, arid terrain',
+          'baobab trees',
+          'Big Five',
         ],
       },
       {
-        heading: 'Wildlife and game drives',
+        heading: 'Rivers, water and open horizons',
         paragraphs: [
-          'The PDF lists elephants, buffalo, leopard, lion, zebra, giraffe, antelope, ostrich, warthog, baboons, and birdlife. It calls out Aruba Dam along the Voi River and Mudanda Rock as wildlife-viewing locations.',
-          'Game drives are the core experience described in the current package material. Animals gather and move unpredictably; the brochure does not make sightings certain.',
+          'Safaris in Tsavo East take place south of the Galana River, across an immense area where visitors may experience a sense of solitude. The Voi River and Galana River cross the park, while Aruba Dam, built across the Voi River, attracts a variety of avian species.',
+          'A captivating highlight is the extensive Yatta Plateau, which stretches for a remarkable 180 miles. It is one of the world’s longest lava flows, running parallel to the Mombasa Highway.',
         ],
-        bullets: ['Aruba Dam and the seasonal Voi River', 'Mudanda Rock viewpoint', 'Red-dust elephant country and open savannah'],
+        highlightedPhrases: [
+          'Galana River',
+          'solitude',
+          'Voi River',
+          'Aruba Dam',
+          'avian species',
+          'Yatta Plateau',
+          'lava flows',
+          'Mombasa Highway',
+        ],
       },
       {
-        heading: 'Plan a Tsavo East safari',
+        heading: 'Wildlife beyond the Big Five',
         paragraphs: [
-          'Existing package listings include trips from the coast and multi-day combinations with Amboseli, Tsavo West, or Taita Hills. The three-day Tsavo East–Amboseli route in the PDF is a documented brochure itinerary, not a confirmation that this exact offer is currently bookable.',
-          'Use the package pages to verify the start point, route, accommodation, meals, and inclusions. Request current pricing and park-fee information rather than relying on historic brochure figures.',
+          'The abundance of wildlife adds to Tsavo East’s appeal. Beyond commonly encountered animals, visitors may also see rarer species such as the oryx, the lesser kudu, and the klipspringer—a small African antelope adept at hopping from rock to rock.',
         ],
+        highlightedPhrases: ['wildlife', 'oryx', 'lesser kudu', 'klipspringer'],
       },
     ],
     faqs: [
@@ -987,18 +1304,41 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
   samburu: {
     detailSections: [
       {
-        heading: 'Northern Kenya’s river and semi-desert landscapes',
+        heading: 'A remote northern retreat',
         paragraphs: [
-          'The PDF describes Samburu National Reserve in northern Kenya near Mount Kenya, with a remote, quieter setting, rolling terrain, riverine thickets, and semi-desert expanses. The Ewaso Ng’iro River and surrounding rocky formations and kopjes are recurring landscape features.',
-          'The brochure also mentions wildlife adapted to the arid, rocky setting, including lesser kudu and klipspringer. These are source-described possibilities, not guaranteed sightings.',
+          'Samburu National Reserve, nestled in the northern reaches of Kenya near Mount Kenya, offers a remote and tranquil retreat. Uncrowded and serene, Samburu delivers exceptional wildlife encounters against a breathtaking backdrop of undulating terrain, riverine thickets, and semi-desert landscapes.',
+        ],
+        inlineLinks: [{ text: 'Mount Kenya', href: '/destinations/mount-kenya/' }],
+        highlightedPhrases: [
+          'northern reaches of Kenya',
+          'Mount Kenya',
+          'Uncrowded and serene',
+          'wildlife encounters',
+          'undulating terrain',
+          'riverine thickets',
+          'semi-desert landscapes',
         ],
       },
       {
-        heading: 'Wildlife viewing and itinerary planning',
+        heading: 'Landscapes shaped by river and rock',
         paragraphs: [
-          'Game viewing is described as a reserve-based experience shaped by river corridors and open, dry country. The source guide lists Samburu alongside Mount Kenya, Ol Pejeta, and Aberdare in a northern circuit.',
-          'The current safari catalogue may not include a matching Samburu package. Ask the team to confirm whether a route can be arranged; do not assume a Nairobi departure or specific lodge without confirmation.',
+          'Unlike other reserves, you can relish the absence of crowds of vehicles while taking in the kopjes, small hills, and colossal rocky formations encircling the Ewaso Ng’iro River. This distinct topography nurtures a diversity of creatures adapted to the arid, rocky environment.',
         ],
+        highlightedPhrases: [
+          'kopjes',
+          'rocky formations',
+          'Ewaso Ng’iro River',
+          'topography',
+          'arid, rocky environment',
+        ],
+      },
+      {
+        heading: 'Samburu culture and camel safaris',
+        paragraphs: [
+          'With a little luck, you may glimpse the Samburu people, adorned in their distinctive red robes, guiding their cattle to the river for a drink.',
+          'The Samburu people reside in manyattas, movable villages that shift with the grazing patterns of their livestock. This is also one of the rare corners of Africa where you might see a camel safari leisurely traversing the arid plains.',
+        ],
+        highlightedPhrases: ['Samburu people', 'red robes', 'manyattas', 'camel safari'],
       },
     ],
     faqs: [
@@ -1038,19 +1378,30 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
   'lake-naivasha': {
     detailSections: [
       {
-        heading: 'A freshwater lake and rich birdlife',
+        heading: 'Freshwater and wildlife at Lake Naivasha',
         paragraphs: [
-          'The PDF describes Lake Naivasha as a freshwater lake north of Nairobi, bordered by yellow-barked acacias and green shoreline habitat. It notes hippos and more than 400 bird species, including pelicans, flamingos, herons, egrets, and kingfishers.',
-          'The guide also names giraffes, zebra, buffalo, antelope, warthog, and monkeys around the lake’s greener margins.',
+          'Situated approximately an hour and a half’s drive north of Nairobi, Lake Naivasha beckons with its tranquil freshwater lake. The lake is renowned for its distinctive yellow-barked acacia trees and is a haven for diverse wildlife, including a thriving population of hippopotamuses.',
+          'Lake Naivasha hosts more than 400 bird species, including pelicans, flamingos, herons, egrets, and kingfishers. Its verdant fringes, adorned with lush flora, provide habitat and grazing grounds for giraffes, zebras, buffaloes, antelopes, warthogs, and monkeys.',
+        ],
+        inlineLinks: [{ text: 'Nairobi', href: '/kenya-safaris/starting-ending-points/' }],
+        highlightedPhrases: [
+          'Nairobi',
+          'freshwater lake',
+          'yellow-barked acacia trees',
+          'wildlife',
+          'hippopotamuses',
+          '400 bird species',
+          'pelicans, flamingos, herons, egrets, and kingfishers',
+          'giraffes, zebras, buffaloes, antelopes, warthogs, and monkeys',
         ],
       },
       {
-        heading: 'Boat trips and walking experiences',
+        heading: 'Game spotting and Elsamere',
         paragraphs: [
-          'The brochure describes a boat or sailing safari to look for hippos and birdlife, followed by a guided walk on Crescent Island Game Sanctuary among grazing wildlife. These activities are itinerary-specific and should be checked before booking.',
-          'A six-day route in the PDF also mentions an optional bicycle safari near Hell’s Gate. Confirm current route access, activity arrangements, and whether an activity is included or optional.',
+          'Lake Naivasha offers more than its aquatic allure. Enjoy game spotting around the lake or a serene tea experience amid the gardens of Elsamere, the former residence of Joy Adamson, the acclaimed author of Born Free.',
         ],
-        bullets: ['Boat or sailing trips described in the source itinerary', 'Guided walking safari on Crescent Island', 'Optional cycling reference near Hell’s Gate'],
+        highlightedPhrases: ['game spotting', 'tea experience', 'Elsamere', 'Joy Adamson'],
+        italicizedPhrases: ['Born Free'],
       },
     ],
     faqs: [
@@ -1083,45 +1434,53 @@ const destinationEnrichmentBySlug: Record<string, SeoPageEnrichment> = {
   'lake-bogoria': {
     detailSections: [
       {
-        heading: 'Hot springs, geysers and an alkaline lake',
+        heading: 'Lake Bogoria & Baringo: A Dual Delight',
         paragraphs: [
-          'The PDF highlights Lake Bogoria for its geysers, hot springs, and flamingos along the shore. Its six-day route places Bogoria between Lake Nakuru and Lake Naivasha.',
-          'The same source mentions wildlife such as cheetahs, baboons, and warthogs in the wider lake area. Treat these as wildlife possibilities rather than promised sightings.',
+          'Lake Bogoria unveils mesmerizing geysers, hot springs, and flamingos along its shores. This alkaline lake is home to diverse wildlife, including cheetahs, baboons, warthogs, and more; sightings vary.',
+          'Nearby Lake Baringo offers a contrasting experience, with rocky terrain and abundant bird species. Embark on a boat safari to look for crocodiles and hippos while exploring the striking landscapes; confirm current access and activity details before travelling.',
         ],
-      },
-      {
-        heading: 'A stop on a multi-lake safari',
-        paragraphs: [
-          'In the documented six-day itinerary, the Bogoria visit follows an early Lake Nakuru experience and continues toward Naivasha for boating and a Crescent Island walk. The detailed schedule and drive sequence should be verified before booking.',
-          'The present safari catalogue may not contain this exact multi-lake route. Contact the team to confirm current access, package availability, accommodation, and any park-fee inclusions.',
-        ],
+        inlineLinks: [{ text: 'boat safari', href: '/experiences/boat-safaris/' }],
       },
     ],
     faqs: [
-      { question: 'What does the PDF highlight at Lake Bogoria?', answer: 'It describes geysers, hot springs, flamingos, and a stop on a six-day Rift Valley lakes and Maasai Mara itinerary.' },
-      { question: 'Is the six-day Lake Bogoria itinerary currently bookable?', answer: 'The brochure documents the route, but the current package catalogue may not list it. Confirm availability directly with Frenzy Adventures.' },
+      { question: 'What is Lake Bogoria known for?', answer: 'Lake Bogoria is known for its alkaline waters, geysers, hot springs, and flamingos. Bird and wildlife sightings vary.' },
+      { question: 'What can I do at Lake Baringo?', answer: 'Lake Baringo offers abundant birdlife and boat safaris where available. Confirm current access, activity details, and wildlife conditions before travelling.' },
+      { question: 'Are the Lake Bogoria safari prices current?', answer: 'The detailed rates on this page come from an undated brochure. They are planning references, not current quotes; ask Frenzy Adventures to confirm today’s prices, availability, and inclusions.' },
+      { question: 'Can I book the 3-day Multi-Lake Safari?', answer: 'The brochure describes a Nairobi round-trip through Nakuru, Baringo, Bogoria, and Naivasha, but that does not confirm current availability. Check current package listings and contact the team to ask about your dates.' },
+      { question: 'Are flamingos guaranteed at Lake Bogoria?', answer: 'No. Flamingo numbers and sightings vary by season and conditions, so they cannot be guaranteed.' },
     ],
   },
   'nairobi-national-park': {
     detailSections: [
       {
-        heading: 'A wildlife park beside the capital',
+        heading: 'A national park within the capital',
         paragraphs: [
-          'The PDF describes Nairobi National Park as a relatively small park within the capital city, with open plains, rocky formations, streams, and the acacia-fringed Mbagathi Athi River.',
-          'Its unusual setting makes it distinct from the longer Nairobi departures described elsewhere in the guide. A Nairobi pickup does not mean the safari visits this park; check the package route.',
+          'Covering about 45 square miles, Nairobi National Park is one of the few national parks located within a capital city. Its open plains, rugged rocky formations, and meandering streams create a striking wildlife landscape beside Nairobi.',
+          'Streams flow southeast toward the acacia-fringed Mbagathi and Athi Rivers. Fencing separates the park from neighboring Langata and Karen, marking a distinctive meeting point between the city and protected nature.',
         ],
+        highlightedPhrases: ['45 square miles', 'within a capital city', 'open plains', 'rugged rocky formations', 'Mbagathi and Athi Rivers', 'Langata and Karen'],
       },
       {
-        heading: 'Wildlife and conservation context',
+        heading: 'Wildlife and elephant conservation',
         paragraphs: [
-          'The brochure says the park supports much of the Big Five but does not have elephants. It also mentions the Sheldrick Wildlife Trust nursery in its description of nearby conservation experiences.',
-          'Confirm current access, any separate conservation visit, and fees through official sources. The current safari catalogue may not list a dedicated Nairobi National Park trip.',
+          'The park offers a chance to see lions, buffalo, leopards, and rhinos—the other four of the Big Five—but it has no wild elephants. The supplied description cites up to 40 black rhinos; population figures and wildlife sightings can change.',
+          'Near the park’s main entrance, the Sheldrick Wildlife Trust nursery offers visitors an opportunity to learn about orphaned baby elephants. This is a separate conservation visit, not a wild-elephant sighting inside the park; check current visiting arrangements.',
         ],
+        highlightedPhrases: ['other four of the Big Five', 'no wild elephants', 'up to 40 black rhinos', 'Sheldrick Wildlife Trust nursery', 'orphaned baby elephants'],
+      },
+      {
+        heading: 'Experience Nairobi’s urban wilderness',
+        paragraphs: [
+          'The park’s proximity to the suburbs makes it possible to pair a city stay with a wildlife visit. A Nairobi departure alone does not mean an itinerary includes the national park, so review the route and confirm current park access and fees before booking.',
+        ],
+        highlightedPhrases: ['A Nairobi departure alone does not mean an itinerary includes the national park'],
       },
     ],
     faqs: [
+      { question: 'How large is Nairobi National Park?', answer: 'The supplied description gives its area as about 45 square miles.' },
+      { question: 'Does Nairobi National Park have wild elephants?', answer: 'No. The park has no wild elephants. The nearby Sheldrick Wildlife Trust nursery is a separate conservation visit; check current access and visiting arrangements.' },
+      { question: 'How many black rhinos live in the park?', answer: 'The supplied description cites up to 40 black rhinos. Wildlife populations change, so check current conservation information for the latest figures.' },
       { question: 'Is Nairobi National Park the same as a Nairobi safari departure?', answer: 'No. A package starting in Nairobi may travel to another park. Check the itinerary to confirm whether Nairobi National Park is visited.' },
-      { question: 'Does the PDF say Nairobi National Park has elephants?', answer: 'No. The source guide says the park has many Big Five species but lacks elephants.' },
     ],
   },
   'mount-kenya': {
@@ -1496,20 +1855,17 @@ export const siteNavigationMenus = [
     label: 'Kenya Safaris',
     eyebrow: 'Plan your trip',
     heading: 'Find your kind of wild.',
-    introLink: { label: 'All Kenya Safari Packages', href: '/safaris/' },
+    introLink: { label: 'Ask our safari team', href: '/#contact' },
     links: [
-      { label: 'Private Kenya Safaris', href: '/kenya-safaris/private/' },
-      { label: 'Luxury Kenya Safaris', href: '/kenya-safaris/luxury/' },
-      { label: 'Affordable Kenya Safaris', href: '/kenya-safaris/budget/' },
-      { label: 'Family Safaris', href: '/kenya-safaris/family/' },
-      { label: 'Group Safaris', href: '/kenya-safaris/group/' },
-      { label: 'Short Safaris', href: '/safaris/?durationMin=1&durationMax=3' },
-      { label: 'Multi-Day Safaris', href: '/safaris/?durationMin=4' },
-      { label: 'Road Safaris', href: '/safaris/?category=Road%20safari' },
-      { label: 'Fly-In Safaris', href: '/safaris/?category=Air%20safari' },
-      { label: 'Wildlife Safaris', href: '/kenya-safaris/wildlife/' },
-      { label: 'Safari & Beach', href: '/safaris/?category=Safari%20%26%20beach' },
-      { label: 'Beach Stays', href: '/safaris/?category=Beach%20stay' },
+      { label: 'All Kenya Safaris', href: '/safaris/' },
+      { label: 'Kenya Safaris By Duration', href: '/kenya-safaris/by-duration/' },
+      { label: 'Kenya Safaris By Starting/Ending Point', href: '/kenya-safaris/starting-ending-points/' },
+      { label: 'Masai Mara Safari Packages And Holidays', href: '/destinations/maasai-mara/' },
+      { label: 'Amboseli Kenya Safaris', href: '/destinations/amboseli/' },
+      { label: 'Kenya Fly In Safaris', href: '/safaris/?category=Air%20safari' },
+      { label: 'Short Group Safaris', href: '/kenya-safaris/group/' },
+      { label: 'Lamu Island Safari Holiday Extensions', href: '/kenya-safaris/lamu-island-extension/' },
+      { label: 'Diani Beach Safari Holiday Extensions', href: '/kenya-safaris/diani-beach-extension/' },
     ],
   },
   {
