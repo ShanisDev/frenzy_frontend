@@ -279,28 +279,6 @@ export const safariLandingPages: SeoLandingPage[] = [
     ],
   },
   {
-    path: 'kenya-safaris/lamu-island-extension',
-    kind: 'safari',
-    label: 'Lamu Island Safari Holiday Extensions',
-    title: 'Lamu Island Holiday Extensions | Frenzy Adventures',
-    description: 'Plan a Lamu Island stay alongside a Kenya safari and confirm the connecting travel and accommodation for your dates.',
-    primaryKeyword: 'Lamu Island safari holiday extension',
-    secondaryKeywords: ['Lamu Island holiday', 'Kenya safari and beach extension', 'Lamu travel planning'],
-    introduction: 'Add time on the coast after a Kenya safari with a Lamu Island stay. Ask our team to confirm how the island extension can fit your safari dates, including current transport and accommodation options.',
-    sections: [
-      { heading: 'Plan the connection from safari to island', text: 'Travel connections and stay options depend on your dates and chosen safari route. We will help check the practical details before confirming an extension.' },
-      { heading: 'Allow time to enjoy Lamu', text: 'Share how many nights you would like to spend on the island and whether you need the extension to connect with an international departure.' },
-    ],
-    showPackages: false,
-    relatedLinks: [
-      { label: 'Browse Kenya safari packages', href: '/safaris/' },
-      { label: 'Ask about a Lamu extension', href: '/#contact' },
-    ],
-    detailSections: [
-      { heading: 'Availability and inclusions', paragraphs: ['Lamu extension transport, accommodation, and activities are not currently listed as bookable packages in our safari catalogue. Contact us to confirm availability, pricing, and what is included for your travel dates.'] },
-    ],
-  },
-  {
     path: 'kenya-safaris/diani-beach-extension',
     kind: 'safari',
     label: 'Diani Beach Safari Holiday Extensions',
@@ -1864,7 +1842,6 @@ export const siteNavigationMenus = [
       { label: 'Amboseli Kenya Safaris', href: '/destinations/amboseli/' },
       { label: 'Kenya Fly In Safaris', href: '/safaris/?category=Air%20safari' },
       { label: 'Short Group Safaris', href: '/kenya-safaris/group/' },
-      { label: 'Lamu Island Safari Holiday Extensions', href: '/kenya-safaris/lamu-island-extension/' },
       { label: 'Diani Beach Safari Holiday Extensions', href: '/kenya-safaris/diani-beach-extension/' },
     ],
   },

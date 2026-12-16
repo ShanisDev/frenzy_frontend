@@ -515,6 +515,11 @@ body {
   box-shadow: 0 20px 50px rgba(25, 45, 34, .16);
 }
 
+.nav-dropdown-menu-wide {
+  width: min(700px, calc(100vw - 48px));
+  overflow: hidden;
+}
+
 .nav-dropdown.is-open .nav-dropdown-menu {
   display: block;
   animation: nav-dropdown-arrive .18s ease both;
@@ -552,7 +557,9 @@ body {
 }
 
 .nav-dropdown-intro > a,
-.nav-dropdown-group > a {
+.nav-dropdown-group > a,
+.nav-primary-expandable > a,
+.nav-submenu-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -568,21 +575,26 @@ body {
 }
 
 .nav-dropdown-intro > a:hover,
-.nav-dropdown-group > a:hover {
+.nav-dropdown-group > a:hover,
+.nav-primary-expandable > a:hover,
+.nav-submenu-toggle:hover {
   color: #a26d26;
 }
 
 .nav-dropdown-intro .arrow-icon,
-.nav-dropdown-group .arrow-icon {
+.nav-dropdown-group .arrow-icon,
+.nav-primary-expandable .arrow-icon {
   width: 14px;
   height: 14px;
 }
 
-.nav-dropdown-grid {
+.nav-menu-panels {
   padding-top: 17px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+}
+
+.nav-menu-panels-with-submenu {
+  position: relative;
+  min-height: calc(min(80vh, 680px) - 125px);
 }
 
 .nav-dropdown-group {
@@ -591,23 +603,136 @@ body {
   gap: 4px;
 }
 
+.nav-primary-list {
+  max-height: calc(min(80vh, 680px) - 125px);
+  overflow-y: auto;
+}
+
+.nav-primary-list {
+  padding-right: 4px;
+}
+
+.nav-menu-panels-with-submenu > .nav-primary-list {
+  width: calc(50% - 9px);
+  max-height: none;
+  overflow: visible;
+}
+
+.nav-adjacent-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(50% - 9px);
+  max-height: calc(min(80vh, 680px) - 125px);
+  overflow-y: auto;
+  min-width: 0;
+  padding: 14px;
+  border-left: 1px solid #e8e9e3;
+  background: #fbfaf6;
+}
+
+.nav-adjacent-panel:not(.is-active) {
+  display: none;
+}
+
+.nav-adjacent-heading {
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border-left: 3px solid #a26d26;
+  background: #f1efe7;
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nav-adjacent-panel .nav-dropdown-group > a {
+  background: #fff;
+}
+
+.nav-adjacent-panel .nav-dropdown-group > a:hover,
+.nav-adjacent-panel .nav-dropdown-group > a[aria-current="page"] {
+  background: #e8eee8;
+  color: var(--forest);
+}
+
 .nav-dropdown-group > p {
   margin-bottom: 5px;
 }
 
-.nav-dropdown-group > a {
+.nav-dropdown-group > a,
+.nav-primary-expandable > a,
+.nav-submenu-toggle {
   min-height: 34px;
   padding: 7px 9px;
+  border: 0;
   background: #f8f8f4;
+  color: var(--forest);
+  font-family: inherit;
+  font-size: 10px;
+  text-align: left;
   font-weight: 500;
+  cursor: pointer;
 }
 
-.nav-dropdown-group > a:hover {
+.nav-primary-expandable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  gap: 0;
+  background: #f8f8f4;
+  transition: color .2s ease, background .2s ease;
+}
+
+.nav-primary-expandable > a {
+  flex: 1;
+  background: transparent;
+}
+
+.nav-submenu-toggle {
+  width: 34px;
+  flex: 0 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.nav-dropdown-group > a:hover,
+.nav-primary-expandable:hover,
+.nav-primary-expandable.is-active {
   background: #f1efe7;
 }
 
+.nav-primary-expandable:hover > a,
+.nav-primary-expandable:hover > .nav-submenu-toggle,
+.nav-primary-expandable.is-active > a,
+.nav-primary-expandable.is-active > .nav-submenu-toggle {
+  color: #806129;
+}
+
+.nav-primary-expandable.is-active {
+  box-shadow: inset 3px 0 #a26d26;
+}
+
+.nav-submenu-chevron {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  transition: transform .2s ease;
+}
+
+.nav-submenu-toggle[aria-expanded="true"] .nav-submenu-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-submenu-toggle[aria-expanded="true"] {
+  background: transparent;
+  color: #a26d26;
+}
+
 .nav-dropdown-trigger:focus-visible,
-.nav-dropdown-menu a:focus-visible {
+.nav-dropdown-menu a:focus-visible,
+.nav-submenu-toggle:focus-visible {
   outline: 2px solid #b38b46;
   outline-offset: 3px;
 }
@@ -1881,6 +2006,27 @@ body {
   background: #f9f8f3;
 }
 
+.homepage-main > .trust-strip {
+  min-height: 110px;
+  padding: 26px 0 24px;
+}
+
+.homepage-main > .about-section {
+  padding-block: clamp(60px, 7vw, 100px);
+}
+
+.homepage-main > .trips-section {
+  padding: 82px 0 84px;
+}
+
+.homepage-main > .destination-section {
+  padding: 78px 0 88px;
+}
+
+.homepage-main > .accreditation-section {
+  padding: 80px 0;
+}
+
 .about-page-details {
   padding: clamp(66px, 8vw, 104px) 0;
   background: #fff;
@@ -2886,6 +3032,40 @@ body {
   padding-bottom: 92px;
 }
 
+.safari-destination-discovery {
+  padding-bottom: 70px;
+}
+
+.safari-destination-highlights {
+  max-width: none;
+  margin-top: 0;
+  padding-top: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 40px;
+  border-top: 0;
+}
+
+.safari-destination-highlights article {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #dedfd6;
+}
+
+.safari-destination-highlights h3 {
+  margin-bottom: 5px;
+}
+
+.safari-accommodation-discovery {
+  padding-bottom: 76px;
+}
+
+.safari-accommodation-discovery .catalog-heading {
+  margin-bottom: 18px;
+}
+
+.safari-accommodation-discovery > .text-link {
+  color: var(--forest);
+}
+
 .catalog-heading {
   margin-bottom: 31px;
   display: flex;
@@ -3377,9 +3557,41 @@ body {
     font-size: 19px;
   }
 
-  .nav-dropdown-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
+  .nav-dropdown-menu-wide {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .nav-menu-panels-with-submenu {
+    position: static;
+    min-height: 0;
+  }
+
+  .nav-menu-panels-with-submenu > .nav-primary-list {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .nav-adjacent-panel {
+    position: static;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-height: min(45vh, 340px);
+    margin-top: 10px;
+    padding: 14px 0;
+    border-top: 1px solid #e8e9e3;
+    border-left: 0;
+  }
+
+  .nav-primary-expandable,
+  .nav-adjacent-panel .nav-dropdown-group > a {
+    background: #fff;
+  }
+
+  .nav-primary-expandable > a,
+  .nav-primary-expandable > .nav-submenu-toggle {
+    background: transparent;
   }
 
   .nav-dropdown-group > a {
@@ -3951,6 +4163,19 @@ body {
     margin: 0;
   }
 
+  .safari-destination-discovery {
+    padding-bottom: 52px;
+  }
+
+  .safari-destination-highlights {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .safari-accommodation-discovery {
+    padding-bottom: 54px;
+  }
+
   .catalog-toolbar {
     grid-template-columns: 1fr 1fr;
     gap: 4px;
@@ -4180,6 +4405,71 @@ body {
   gap: 14px;
 }
 
+.safari-package-content {
+  margin-top: 48px;
+  display: grid;
+  gap: 28px;
+}
+
+.safari-package-section {
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px solid #dedfd6;
+}
+
+.safari-package-content > .safari-package-section {
+  margin-top: 0;
+}
+
+.safari-package-section > h2 {
+  margin: 0 0 14px;
+  color: var(--forest);
+  font-family: var(--serif);
+  font-size: clamp(23px, 2.4vw, 30px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+
+.safari-package-section p,
+.safari-package-section ul {
+  margin: 0 0 13px;
+  color: #748078;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.safari-package-section ul {
+  padding-left: 20px;
+}
+
+.safari-package-accommodation-levels {
+  border-top: 1px solid #e6e8df;
+}
+
+.safari-package-accommodation-level {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e6e8df;
+}
+
+.safari-package-accommodation-level h3 {
+  margin: 0;
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.safari-package-accommodation-level ul {
+  margin: 0;
+}
+
+.safari-package-guide-link {
+  display: inline-flex;
+  margin-top: 18px;
+}
+
 .safari-pricing {
   margin-top: 48px;
 }
@@ -4193,6 +4483,27 @@ body {
   color: #657269;
   font-size: 12px;
   line-height: 1.8;
+}
+
+.safari-pricing-rules {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid #e6e8df;
+}
+
+.safari-pricing-rules h3 {
+  margin: 0 0 8px;
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.safari-pricing-rules ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #657269;
+  font-size: 12px;
+  line-height: 1.85;
 }
 
 .safari-pricing-table-wrap {
@@ -4555,8 +4866,22 @@ body {
   }
 
   .safari-itinerary,
-  .safari-pricing {
+  .safari-pricing,
+  .safari-package-content {
     margin-top: 38px;
+  }
+
+  .safari-package-section {
+    margin-top: 38px;
+  }
+
+  .safari-package-content > .safari-package-section {
+    margin-top: 0;
+  }
+
+  .safari-package-accommodation-level {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 
   .safari-booking-card {
@@ -4803,6 +5128,23 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 30px 42px;
+}
+
+.accommodation-guide-content {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.accommodation-guide-section-heading {
+  grid-column: 1 / -1;
+}
+
+.accommodation-guide-entry h3 {
+  margin: 0 0 14px;
+  color: var(--forest);
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.2vw, 27px);
+  font-weight: 500;
+  letter-spacing: -.025em;
 }
 
 .seo-editorial-section {
@@ -5148,5 +5490,25 @@ body {
 
   .seo-landing-packages {
     padding-block: 22px 56px;
+  }
+}
+
+@media (max-width: 760px) {
+  .homepage-main > .trust-strip {
+    min-height: auto;
+    padding: 22px 0;
+  }
+
+  .homepage-main > .about-section {
+    padding: 52px 25px 56px;
+  }
+
+  .homepage-main > .trips-section,
+  .homepage-main > .destination-section {
+    padding: 60px 0;
+  }
+
+  .homepage-main > .accreditation-section {
+    padding: 58px 0;
   }
 }

@@ -1062,12 +1062,34 @@ function InquiryButton({ onOpen }: { onOpen?: () => void }) {
 }
 
 const safariDurationOptions = [
+  { value: '1', label: '1 day', min: 1, max: 1 },
+  { value: '2', label: '2 days', min: 2, max: 2 },
+  { value: '3', label: '3 days', min: 3, max: 3 },
+  { value: '4', label: '4 days', min: 4, max: 4 },
+  { value: '5', label: '5 days', min: 5, max: 5 },
+  { value: '6', label: '6 days', min: 6, max: 6 },
+  { value: '7', label: '7 days', min: 7, max: 7 },
+  { value: '8', label: '8 days', min: 8, max: 8 },
+  { value: '9', label: '9 days', min: 9, max: 9 },
+  { value: '10', label: '10 days', min: 10, max: 10 },
+  { value: '11', label: '11 days', min: 11, max: 11 },
+  { value: '12', label: '12 days', min: 12, max: 12 },
   { value: '1-3', label: '1–3 days', min: 1, max: 3 },
   { value: '3-5', label: '3–5 days', min: 3, max: 5 },
   { value: '4-7', label: '4–7 days', min: 4, max: 7 },
   { value: '4+', label: '4+ days', min: 4, max: undefined },
   { value: '6+', label: '6+ days', min: 6, max: undefined },
   { value: '8+', label: '8+ days', min: 8, max: undefined },
+] as const
+
+const safariStartingEndingOptions = [
+  { label: 'Nairobi Safaris', query: 'Nairobi' },
+  { label: 'Nairobi To Mombasa – Kenya Beach Safaris', query: 'Nairobi to Mombasa' },
+  { label: 'Kenya Beach To Nairobi Safaris', query: 'Kenya Beach to Nairobi' },
+  { label: 'Mombasa Safaris', query: 'Mombasa' },
+  { label: 'Diani Safaris', query: 'Diani' },
+  { label: 'Kilifi Safaris', query: 'Kilifi' },
+  { label: 'Malindi & Watamu Safaris', query: 'Malindi & Watamu' },
 ] as const
 
 function getSafariFilterFromQuery<T extends string>(key: string, options: readonly T[]) {
@@ -1077,16 +1099,26 @@ function getSafariFilterFromQuery<T extends string>(key: string, options: readon
 
 function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onNavigate: () => void }) {
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [openSubmenu, setOpenSubmenu] = useState<'duration' | 'starting-ending' | null>(null)
   const dropdownSetRef = useRef<HTMLDivElement>(null)
   const triggerRefs = useRef(new Map<string, HTMLButtonElement>())
+  const submenuTriggerRefs = useRef(new Map<string, HTMLButtonElement>())
+  const currentParams = new URLSearchParams(window.location.search)
 
   useEffect(() => {
     if (!menuOpen) setOpenMenu(null)
   }, [menuOpen])
 
   useEffect(() => {
+    if (openMenu !== 'safaris') setOpenSubmenu(null)
+  }, [openMenu])
+
+  useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
-      if (event.target instanceof Node && !dropdownSetRef.current?.contains(event.target)) setOpenMenu(null)
+      if (event.target instanceof Node && !dropdownSetRef.current?.contains(event.target)) {
+        setOpenMenu(null)
+        setOpenSubmenu(null)
+      }
     }
 
     document.addEventListener('pointerdown', closeOnOutsideClick)
@@ -1095,6 +1127,7 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
 
   function closeMenu() {
     setOpenMenu(null)
+    setOpenSubmenu(null)
     onNavigate()
   }
 
@@ -1106,10 +1139,19 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
         ref={dropdownSetRef}
         onBlur={(event) => {
           const nextTarget = event.relatedTarget
-          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) setOpenMenu(null)
+          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+            setOpenMenu(null)
+            setOpenSubmenu(null)
+          }
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && openMenu) {
+            if (openSubmenu) {
+              const submenu = openSubmenu
+              setOpenSubmenu(null)
+              submenuTriggerRefs.current.get(submenu)?.focus()
+              return
+            }
             setOpenMenu(null)
             triggerRefs.current.get(openMenu)?.focus()
           }
@@ -1137,7 +1179,10 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
                   <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
-              <div className="nav-dropdown-menu" id={menuId}>
+              <div
+                className={`nav-dropdown-menu${menu.id === 'safaris' ? ' nav-dropdown-menu-wide' : ''}`}
+                id={menuId}
+              >
                 <div className="nav-dropdown-intro">
                   <div>
                     <span>{menu.eyebrow}</span>
@@ -1145,21 +1190,101 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
                   </div>
                   <a href={menu.introLink.href} onClick={closeMenu}>{menu.introLink.label} <ArrowIcon /></a>
                 </div>
-                <div className="nav-dropdown-grid">
-                  {[0, 1].map((column) => {
-                    const splitAt = Math.ceil(menu.links.length / 2)
-                    const links = column === 0 ? menu.links.slice(0, splitAt) : menu.links.slice(splitAt)
-                    if (!links.length) return null
-                    return (
-                      <div className="nav-dropdown-group" role="group" aria-label={`${menu.label}, column ${column + 1}`} key={column}>
-                        {links.map((link) => (
-                          <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>
-                            {link.label}<ArrowIcon />
-                          </a>
-                        ))}
-                      </div>
-                    )
-                  })}
+                <div className={`nav-menu-panels${menu.id === 'safaris' ? ' nav-menu-panels-with-submenu' : ''}`}>
+                  <div className="nav-dropdown-group nav-primary-list" role="group" aria-label={`${menu.label} navigation`}>
+                    {menu.links.map((link) => {
+                      const submenu = menu.id === 'safaris' && link.label === 'Kenya Safaris By Duration'
+                        ? 'duration'
+                        : menu.id === 'safaris' && link.label === 'Kenya Safaris By Starting/Ending Point'
+                          ? 'starting-ending'
+                          : null
+
+                      if (submenu) {
+                        return (
+                          <div
+                            className={`nav-primary-expandable${openSubmenu === submenu ? ' is-active' : ''}`}
+                            key={`${link.label}-${link.href}`}
+                          >
+                            <a href={link.href} onClick={closeMenu}>
+                              {link.label}<ArrowIcon />
+                            </a>
+                            <button
+                              className="nav-submenu-toggle"
+                              type="button"
+                              aria-label={`${openSubmenu === submenu ? 'Hide' : 'Show'} ${link.label} options`}
+                              aria-expanded={openSubmenu === submenu}
+                              aria-controls={`nav-safari-submenu-panel-${submenu}`}
+                              onClick={() => setOpenSubmenu((current) => current === submenu ? null : submenu)}
+                              ref={(element) => {
+                                if (element) submenuTriggerRefs.current.set(submenu, element)
+                                else submenuTriggerRefs.current.delete(submenu)
+                              }}
+                            >
+                              <svg className="nav-submenu-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                                <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button>
+                            <div
+                              className={`nav-adjacent-panel${openSubmenu === submenu ? ' is-active' : ''}`}
+                              id={`nav-safari-submenu-panel-${submenu}`}
+                              role="region"
+                              aria-hidden={openSubmenu !== submenu}
+                              aria-label={submenu === 'duration' ? 'Safari durations' : 'Safaris by starting or ending point'}
+                            >
+                              {openSubmenu === submenu && (
+                                <h3 className="nav-adjacent-heading">
+                                  {submenu === 'duration'
+                                    ? 'Kenya Safaris By Duration'
+                                    : 'Kenya Safaris By Starting/Ending Point'}
+                                </h3>
+                              )}
+                              {submenu === 'duration' && (
+                                <div className="nav-dropdown-group" role="group" aria-label="Choose safari duration">
+                                  {safariDurationOptions
+                                    .filter((option) => /^\d+$/.test(option.value))
+                                    .map((option) => (
+                                      <a
+                                        key={option.value}
+                                        href={`/safaris/?durationMin=${option.min}&durationMax=${option.max}`}
+                                        aria-current={
+                                          String(option.min) === currentParams.get('durationMin') &&
+                                          String(option.max) === currentParams.get('durationMax')
+                                            ? 'page'
+                                            : undefined
+                                        }
+                                        onClick={closeMenu}
+                                      >
+                                        {option.label} Kenyan Safaris<ArrowIcon />
+                                      </a>
+                                    ))}
+                                </div>
+                              )}
+                              {submenu === 'starting-ending' && (
+                                <div className="nav-dropdown-group" role="group" aria-label="Choose safari starting or ending point">
+                                  {safariStartingEndingOptions.map((option) => (
+                                    <a
+                                      key={option.label}
+                                      href={`/safaris/?q=${encodeURIComponent(option.query)}`}
+                                      aria-current={currentParams.get('q') === option.query ? 'page' : undefined}
+                                      onClick={closeMenu}
+                                    >
+                                      {option.label}<ArrowIcon />
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      }
+
+                      return (
+                        <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>
+                          {link.label}<ArrowIcon />
+                        </a>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1419,7 +1544,7 @@ function HomePage() {
         </div>
       </header>
 
-      <main>
+      <main className="homepage-main">
         <section
           className="hero"
           id="home"
@@ -1579,6 +1704,8 @@ function HomePage() {
             <span><span className="trust-icon">♡</span> Thoughtful travel, lasting memories</span>
           </div>
         </section>
+
+        <AboutSection />
 
         <section className="section trips-section" id="trips">
           <div className="page-width">
@@ -1766,7 +1893,7 @@ function HomePage() {
           </div>
         </section>
 
-        <AboutSection />
+        <ReviewHighlights />
 
         <section className="closing-cta" id="contact">
           <div className="closing-image" />
@@ -1781,7 +1908,6 @@ function HomePage() {
         </section>
       </main>
 
-      <ReviewHighlights />
       <Footer backHref="#home" />
 
       <a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with Frenzy Adventures on WhatsApp">
@@ -2473,6 +2599,75 @@ function DestinationDetailPage({ slug }: { slug: string }) {
   )
 }
 
+const accommodationGuideEntries = [
+  {
+    name: 'Mara Serena Safari Lodge',
+    paragraphs: [
+      'The Mara Serena Safari Lodge stands as an elegant and luxurious 5-star establishment perched atop a hill, offering a commanding vista over the acacia-strewn expanses of the Masai Mara National Reserve.',
+      "This reserve serves as a habitat for a diverse cast of wildlife, including wildebeests, giraffes, and elephants that freely traverse the landscape. The lodge's accommodations are thoughtfully designed, featuring charming domed huts reminiscent of a Masai village, providing a cultural touch while ensuring your comfort.",
+      "From your abode, you'll gaze out upon vast savannahs that stretch before you, punctuated by the sinuous course of the Mara River, weaving its way through this captivating panorama.",
+    ],
+  },
+  {
+    name: 'Losokwan Luxury Tented Camp',
+    paragraphs: [
+      'Nestled within the Lemek Conservancy in the northern reaches of the Masai Mara, or specifically Mara North, the Losokwan Luxury Tented Camp presents a remarkable fusion of authentic African wilderness and lavish comfort. Comprising six spacious en-suite tents, this camp provides a true immersion into the African bush, while simultaneously offering a host of luxurious amenities.',
+      'Each tent boasts a furnished balcony, adorned with premium linens that cocoon you in comfort. Modern conveniences, such as free Wi-Fi and round-the-clock room service, ensure a seamless stay. Further enhancing your experience, the camp offers laundry services and the tranquil surroundings of a well-tended garden.',
+    ],
+  },
+  {
+    name: 'Amboseli Serena Safari Lodge',
+    paragraphs: [
+      "Nestled within a serene enclave of towering acacia trees, adjacent to a pristine natural spring, Amboseli Serena Safari Lodge enjoys a remarkable setting directly beneath the imposing presence of Mount Kilimanjaro, the towering pinnacle that claims the title of Africa's highest mountain.",
+      "The lodge's accommodations are adorned with captivating African murals, immersing you in the vibrant cultural tapestry of the region. Adding to the enchantment, the lodge's swimming pool is ingeniously supplied with crystalline waters derived from the melting ice of Kilimanjaro.",
+      "The lodge's exceptional location ensures that your senses will be treated to the sight of elephants, lions, baboons, and an astonishing array of 450 bird species that grace the vicinity. Amboseli Serena Safari Lodge promises an unforgettable experience, where the frenzy and luxury convene in perfect harmony.",
+    ],
+  },
+  {
+    name: 'Ashnil Aruba Lodge',
+    paragraphs: [
+      'Situated within Tsavo East National Park, nestled on the northern bank of the Voi River near Aruba Dam, the distinguished 4-star Ashnil Aruba Lodge offers a captivating retreat.',
+      'With a total of 46 rooms and six tents, this lodge presents a variety of accommodations, each designed to provide a comfortable and immersive experience.',
+      'The outdoor pool serves as a refreshing haven, while the lodge’s strategic placement near numerous watering holes entices a diverse array of wildlife, facilitating exciting game-viewing opportunities across the flat grasslands surrounding the lodge.',
+      'Adding to the allure, the Ashnil Aruba Lodge extends its offerings to include a resident naturalist, enriching your stay with insightful knowledge about the local ecosystem.',
+      'Additionally, the convenience of a 24-hour business center ensures that practical needs are well taken care of. Embracing the natural wonders of Tsavo East National Park, the Ashnil Aruba Lodge invites you to indulge in a unique and captivating safari experience.',
+    ],
+  },
+  {
+    name: 'Sarova Shaba Game Lodge',
+    paragraphs: [
+      'Nestled alongside the Ewaso Nyiro River, within the captivating expanse of the Shaba National Reserve in Northern Kenya, Sarova Shaba Game Lodge beckons as an exceptional destination.',
+      'The lodge boasts a collection of 85 luxurious rooms, each graced with terraces that open up to breathtaking vistas. An inviting swimming pool and a serene fishpond provide moments of relaxation amidst nature’s splendor.',
+      'Every room and the inviting bar offer panoramic views overlooking the tranquil river, where the unfolding scene often includes sightings of majestic elephants and the ancient grace of crocodiles along the riverbank.',
+      'Sarova Shaba Game Lodge promises an immersive encounter with the wild, where comfort and natural beauty blend seamlessly to create an unforgettable safari experience.',
+    ],
+  },
+  {
+    name: 'Naivasha Simba Lodge',
+    paragraphs: [
+      'Nestled serenely on the shores of Lake Naivasha, the Naivasha Simba Lodge offers a haven of tranquility with its 70 thoughtfully designed rooms. As the day transitions into the evening, the distant silhouette of Mount Longonot bathes in a soothing hue of purple.',
+      'The lodge’s privileged location grants direct access to a private jetty, providing an avenue for guests to embark on a captivating sunset cruise across Lake Naivasha, bringing them closer to the captivating wildlife.',
+      'Beyond the allure of the lake, the lodge offers a range of amenities to enhance your stay. A refreshing swimming pool invites relaxation, while a well-appointed spa promises moments of rejuvenation. An indoor fireplace adds a cozy touch, and the on-site restaurant and pub provide delectable dining options against the backdrop of the lodge’s picturesque grounds. The Naivasha Simba Lodge presents an opportunity to bask in both natural beauty and luxurious comfort.',
+    ],
+  },
+]
+
+function AccommodationGuideContent() {
+  return (
+    <section className="seo-editorial page-width accommodation-guide-content" aria-labelledby="accommodation-guide-properties-title">
+      <article className="seo-editorial-section accommodation-guide-section-heading">
+        <h2 id="accommodation-guide-properties-title">Best Kenya Tours in Safari Lodges &amp; Tented Camps</h2>
+      </article>
+      {accommodationGuideEntries.map((entry) => (
+        <article className="seo-editorial-section accommodation-guide-entry" key={entry.name}>
+          <h3>{entry.name}</h3>
+          {entry.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </article>
+      ))}
+    </section>
+  )
+}
+
 function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [trips, setTrips] = useState<Trip[]>([])
@@ -2515,6 +2710,7 @@ function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
     : page.kind === 'destination'
       ? { label: 'Destinations', href: '/destinations/' }
       : { label: page.kind === 'guide' ? 'Travel Guide' : 'Experiences' }
+  const isAccommodationGuide = page.path === 'travel-guide/accommodation-guide'
 
   return (
     <>
@@ -2652,34 +2848,37 @@ function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
           </section>
         )}
 
-        <section className="seo-landing-content page-width">
-          {page.sections.map((section) => (
-            <article key={section.heading}>
-              <h2>{section.heading}</h2>
-              <p>{section.text}</p>
-            </article>
-          ))}
-          {page.externalLink && (
-            <a className="text-link" href={page.externalLink.href} target="_blank" rel="noreferrer">
-              {page.externalLink.label} <ArrowIcon diagonal />
-            </a>
-          )}
-          {page.relatedLinks && page.relatedLinks.length > 0 && (
-            <nav className="seo-related-links" aria-label="Related safari pages">
-              <h2>Explore related journeys and guides</h2>
-              <div>
-                {page.relatedLinks.map((link) => (
-                  <a className="text-link" href={link.href} key={link.href}>{link.label} <ArrowIcon /></a>
-                ))}
-              </div>
-            </nav>
-          )}
-        </section>
+        {!isAccommodationGuide && (
+          <section className="seo-landing-content page-width">
+            {page.sections.map((section) => (
+              <article key={section.heading}>
+                <h2>{section.heading}</h2>
+                <p>{section.text}</p>
+              </article>
+            ))}
+            {page.externalLink && (
+              <a className="text-link" href={page.externalLink.href} target="_blank" rel="noreferrer">
+                {page.externalLink.label} <ArrowIcon diagonal />
+              </a>
+            )}
+            {page.relatedLinks && page.relatedLinks.length > 0 && (
+              <nav className="seo-related-links" aria-label="Related safari pages">
+                <h2>Explore related journeys and guides</h2>
+                <div>
+                  {page.relatedLinks.map((link) => (
+                    <a className="text-link" href={link.href} key={link.href}>{link.label} <ArrowIcon /></a>
+                  ))}
+                </div>
+              </nav>
+            )}
+          </section>
+        )}
 
-        <EditorialSections sections={page.detailSections} />
+        {!isAccommodationGuide && <EditorialSections sections={page.detailSections} />}
+        {isAccommodationGuide && <AccommodationGuideContent />}
         {page.path === 'destinations/lake-bogoria' && <LakeBogoriaSafariGuide />}
         <DocumentedItineraries itineraries={page.documentedItineraries} />
-        <FrequentlyAskedQuestions faqs={page.faqs} />
+        {!isAccommodationGuide && <FrequentlyAskedQuestions faqs={page.faqs} />}
 
         {page.showPackages && (
           <section className="seo-landing-packages page-width" aria-labelledby="landing-packages-title">
@@ -2726,25 +2925,80 @@ function CuratedLandingPage({ page }: { page: SeoLandingPage }) {
           </section>
         )}
 
-        <section className="catalog-cta">
-          <div className="page-width catalog-cta-inner">
-            <div>
-              <p className="eyebrow"><span className="eyebrow-line" /> Plan with a local team</p>
-              <h2>Make your Kenya<br />journey <em>your own.</em></h2>
+        {!isAccommodationGuide && (
+          <section className="catalog-cta">
+            <div className="page-width catalog-cta-inner">
+              <div>
+                <p className="eyebrow"><span className="eyebrow-line" /> Plan with a local team</p>
+                <h2>Make your Kenya<br />journey <em>your own.</em></h2>
+              </div>
+              <div>
+                <p>Browse current safari packages or contact us to check options for your dates and travel plans.</p>
+                <a className="button button-gold" href="/#contact">Contact us <ArrowIcon /></a>
+              </div>
             </div>
-            <div>
-              <p>Browse current safari packages or contact us to check options for your dates and travel plans.</p>
-              <a className="button button-gold" href="/#contact">Contact us <ArrowIcon /></a>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
-      <ReviewHighlights />
-      <Footer backHref="/safaris/" backLabel="Back to Kenya safaris ↑" />
+      {!isAccommodationGuide && <ReviewHighlights />}
+      {!isAccommodationGuide && <Footer backHref="/safaris/" backLabel="Back to Kenya safaris ↑" />}
     </>
   )
 }
+
+const safariDestinationDiscoveries = [
+  {
+    name: 'Masai Mara National Reserve',
+    href: '/destinations/maasai-mara/',
+    description: 'Its grasslands and the Mara and Talek rivers support diverse wildlife and seasonal migration viewing.',
+  },
+  {
+    name: 'Amboseli National Park',
+    href: '/destinations/amboseli/',
+    description: 'Open plains and wetlands offer elephant viewing beneath Mount Kilimanjaro when conditions allow.',
+  },
+  {
+    name: 'Tsavo East National Park',
+    href: '/destinations/tsavo-east/',
+    description: 'Arid plains, baobab trees, and river landscapes define this expansive wildlife park.',
+  },
+  {
+    name: 'Samburu National Reserve',
+    href: '/destinations/samburu/',
+    description: 'A northern Kenya reserve of semi-desert landscapes, rugged terrain, and riverine habitat.',
+  },
+  {
+    name: 'Lake Naivasha',
+    href: '/destinations/lake-naivasha/',
+    description: 'A freshwater lake known for yellow-barked acacias, birdlife, and diverse wildlife.',
+  },
+  {
+    name: 'Lake Nakuru National Park',
+    href: '/destinations/lake-nakuru/',
+    description: 'Escarpments and acacia woodlands frame the park’s birdlife and wildlife.',
+  },
+  {
+    name: 'Nairobi National Park',
+    href: '/destinations/nairobi-national-park/',
+    description: 'Open plains and river corridors create a distinctive wildlife landscape beside Kenya’s capital.',
+  },
+  {
+    name: 'Ol Pejeta Conservancy',
+    href: '/destinations/ol-pejeta/',
+    description: 'A Laikipia conservancy where safari experiences meet wildlife conservation.',
+  },
+  {
+    name: 'Mount Kenya National Park',
+    href: '/destinations/mount-kenya/',
+    description: 'Explore a mountain landscape and routes through the surrounding region.',
+  },
+  {
+    name: 'Meru National Park',
+    href: '/destinations/meru/',
+    description: 'A wildlife and conservation destination east of Meru town.',
+  },
+]
 
 function SafarisPage() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -2953,6 +3207,27 @@ function SafarisPage() {
           </div>
         </section>
 
+        <section className="safari-destination-discovery page-width" aria-labelledby="safari-destination-title">
+          <div className="catalog-heading">
+            <div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Find your next wild place</p>
+              <h2 id="safari-destination-title">Explore Kenya’s Top Safari Destinations</h2>
+            </div>
+            <p>Discover Kenya’s remarkable national parks, wildlife reserves and conservancies, each offering unique landscapes, wildlife encounters and unforgettable safari experiences.</p>
+          </div>
+          <div className="kenya-overview-highlights safari-destination-highlights">
+            {safariDestinationDiscoveries.map((place, index) => (
+              <article key={place.href}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3><a className="kenya-inline-link" href={place.href}>{place.name}</a></h3>
+                  <p>{place.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section className="catalog-section page-width" aria-labelledby="catalog-title">
           <div className="catalog-heading">
             <div>
@@ -3081,6 +3356,17 @@ function SafarisPage() {
               <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</button>
             </nav>
           )}
+        </section>
+
+        <section className="safari-accommodation-discovery page-width" aria-labelledby="safari-accommodation-title">
+          <div className="catalog-heading">
+            <div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Find your place to stay</p>
+              <h2 id="safari-accommodation-title">Discover Kenya Safari Lodges &amp; Tented Camps</h2>
+            </div>
+            <p>Explore carefully selected safari lodges and tented camps across Kenya, offering memorable stays surrounded by the country’s remarkable landscapes and wildlife.</p>
+          </div>
+          <a className="text-link" href="/travel-guide/accommodation-guide/">Explore Safari Lodges &amp; Tented Camps <ArrowIcon /></a>
         </section>
 
         <section className="catalog-cta">
@@ -3270,12 +3556,247 @@ function SafariDetailPage({ slug }: { slug: string }) {
     ? whatsappFor(`Hello Frenzy Adventures, I’d like to enquire about the ${safari.title}.`)
     : whatsapp
   const placeAndSummary = `${safari?.place ?? ''} ${safari?.summary ?? ''}`.toLowerCase()
+  const isMasaiMaraPrivateRoadSafari = safari?.slug === '3-day-masai-mara-private-road-safari'
+  const isTsavoEastAmboseliSafari = safari?.slug === '3-day-tsavo-east-amboseli-wildlife-safari'
+  const isMultiLakeSafari = safari?.slug === '3-day-multi-lakes-safari'
+  const isLegendaryTsavoEastExcursion = safari?.slug === '1-day-legendary-tsavo-east-excursion'
+  const isTsavoEastTaitaHillsSafari = safari?.slug === '2-day-tsavo-east-taita-hills-salt-lick'
+  const isTsavoEastBeachToBeachSafari = safari?.slug === '2-day-tsavo-east-from-malindi-watamu'
+  const isDianiTsavoEastSafari = safari?.slug === '2-day-diani-tsavo-east'
+  const isBeachToTsavoEastWestSafari = safari?.slug === '2-day-diani-tsavo-east-west'
+  const safariContentLinks = isMasaiMaraPrivateRoadSafari
+    ? [
+        { text: 'Masai Mara National Reserve', href: '/destinations/maasai-mara/' },
+        { text: 'Masai Mara', href: '/destinations/maasai-mara/' },
+        { text: '4×4 pop-top Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+        { text: 'Big Five', href: '/experiences/big-five-safari/' },
+        { text: 'Great Migration', href: '/experiences/wildebeest-migration/' },
+        { text: 'Maasai village visit', href: '/experiences/cultural-experiences/' },
+        { text: 'hot-air balloon safari', href: '/experiences/hot-air-balloon-safaris/' },
+      ]
+    : isTsavoEastAmboseliSafari
+      ? [
+          { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+          { text: 'Amboseli National Park', href: '/destinations/amboseli/' },
+          { text: 'Aruba Dam', href: '/destinations/tsavo-east/' },
+          { text: 'Mudanda Rock', href: '/destinations/tsavo-east/' },
+          { text: 'Mount Kilimanjaro', href: '/destinations/amboseli/' },
+          { text: 'pop-top 4×4 Toyota Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+          { text: 'Maasai village visit', href: '/experiences/cultural-experiences/' },
+          { text: 'birdlife', href: '/experiences/bird-watching/' },
+          { text: 'waterbirds', href: '/experiences/bird-watching/' },
+        ]
+    : isMultiLakeSafari
+    ? [
+        { text: 'Lake Nakuru National Park', href: '/destinations/lake-nakuru/' },
+        { text: 'Lake Bogoria', href: '/destinations/lake-bogoria/' },
+        { text: 'Lake Naivasha', href: '/destinations/lake-naivasha/' },
+        { text: 'Crescent Island', href: '/experiences/guided-walking-safaris/' },
+        { text: 'Hot Springs and Geysers', href: '/destinations/lake-bogoria/' },
+        { text: '4×4 Toyota Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+        { text: 'Boat Safari', href: '/experiences/boat-safaris/' },
+        { text: 'Boat safaris', href: '/experiences/boat-safaris/' },
+        { text: 'Walking Safari', href: '/experiences/guided-walking-safaris/' },
+        { text: 'Cycling Safari', href: '/experiences/bicycle-safaris/' },
+        { text: 'Cycling safaris', href: '/experiences/bicycle-safaris/' },
+        { text: 'Hiking', href: '/experiences/nature-and-hiking/' },
+        { text: 'Bird Watching', href: '/experiences/bird-watching/' },
+      ]
+    : isLegendaryTsavoEastExcursion
+      ? [
+          { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+          { text: '4×4 Toyota Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+          { text: '4×4 Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+          { text: 'birdlife', href: '/experiences/bird-watching/' },
+          { text: 'Bird Watching', href: '/experiences/bird-watching/' },
+        ]
+      : isTsavoEastTaitaHillsSafari
+        ? [
+            { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+            { text: '4×4 pop-top Toyota Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+            { text: '4×4 pop-top Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+            { text: 'birdlife', href: '/experiences/bird-watching/' },
+            { text: 'bird species', href: '/experiences/bird-watching/' },
+            { text: 'Accommodation Guides', href: '/travel-guide/accommodation-guide/' },
+          ]
+        : isTsavoEastBeachToBeachSafari
+          ? [
+              { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+              { text: '4×4 Safari Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+              { text: 'Aruba Dam', href: '/destinations/tsavo-east/' },
+              { text: 'Mudanda Rock', href: '/destinations/tsavo-east/' },
+              { text: 'bird species', href: '/experiences/bird-watching/' },
+              { text: 'birdlife', href: '/experiences/bird-watching/' },
+              { text: 'Accommodation Guides', href: '/travel-guide/accommodation-guide/' },
+            ]
+        : isDianiTsavoEastSafari
+          ? [
+              { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+              { text: '4×4 safari Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+              { text: 'Mudanda Rock', href: '/destinations/tsavo-east/' },
+              { text: 'Aruba Dam', href: '/destinations/tsavo-east/' },
+              { text: 'bird species', href: '/experiences/bird-watching/' },
+              { text: 'birdlife', href: '/experiences/bird-watching/' },
+              { text: 'Accommodation Guides', href: '/travel-guide/accommodation-guide/' },
+            ]
+        : isBeachToTsavoEastWestSafari
+          ? [
+              { text: 'Tsavo East National Park', href: '/destinations/tsavo-east/' },
+              { text: 'Tsavo West National Park', href: '/destinations/tsavo-west/' },
+              { text: 'Mzima Springs', href: '/destinations/tsavo-west/' },
+              { text: '4×4 pop-top safari Land Cruiser Jeep', href: '/experiences/4x4-land-cruiser-jeep/' },
+              { text: 'birdlife', href: '/experiences/bird-watching/' },
+              { text: 'bird species', href: '/experiences/bird-watching/' },
+              { text: 'guided walk', href: '/experiences/guided-walking-safaris/' },
+              { text: 'Accommodation Guides', href: '/travel-guide/accommodation-guide/' },
+            ]
+        : []
+  const safariContentHighlights = isMasaiMaraPrivateRoadSafari
+    ? [
+        'Masai Mara National Reserve',
+        'Big Five',
+        'Great Rift Valley',
+        'Great Migration',
+        'Maasai village visit',
+        'hot-air balloon safari',
+        'Mara Simba Lodge – Lodge Rooms',
+        'Mara Leisure Camp',
+        'PrideInn Mara Camp',
+        'Osero Camp',
+        'Mara Serena Safari Lodge',
+        'Ashnil Mara Camp',
+        'Mara Eden Safari Camp',
+        'Neptune Mara Rianta Luxury Camp',
+        'Entim Mara Camp',
+        'Fairmont Mara Safari Club',
+        'Mara Crossings Camp',
+      ]
+    : isTsavoEastAmboseliSafari
+      ? [
+          'Tsavo East National Park',
+          'Amboseli National Park',
+          'red elephants',
+          'Aruba Dam',
+          'Mudanda Rock',
+          'Mount Kilimanjaro',
+          'elephant herds',
+          'wetlands',
+          'waterbirds',
+          'Maasai village visit',
+          'Satao Camp',
+          'Ashnil Aruba Tents',
+          'Ashnil Aruba Lodge',
+          'Sentrim Tsavo Camp',
+          'Voi Wildlife Lodge',
+          'Galana Crocodile Camp',
+          'Ngutuni Safari Lodge',
+          'Voi Safari Lodge',
+          'AA Lodge / Camp',
+          'Sentrim Amboseli Camp',
+          'Ol Tukai Lodge',
+          'Amboseli Serena Safari Lodge',
+          'Tortilis Camp',
+          'Elerai Camp',
+          'Tawi Lodge',
+          'Kilima Safari Camp – Milima Tents',
+          'Kibo Safari Camp',
+          'Tulia Amboseli Safari Camp',
+        ]
+    : isMultiLakeSafari
+    ? [
+        'Lake Nakuru National Park',
+        'Lake Baringo',
+        'Lake Bogoria',
+        'Lake Naivasha',
+        'Crescent Island',
+        'Manguo Swamp',
+        'Great Rift Valley',
+        'Game Drives',
+        'Hot Springs and Geysers',
+        'Sarova Lion Hill Game Lodge',
+        'Flamingo Hill Tented Camp',
+        'Lake Nakuru Sopa Lodge',
+        'Lake Nakuru Lodge',
+        'Island Camp Baringo',
+        'Bogoria Spa',
+        'Soi Safari Lodge',
+        'Roberts Camp',
+      ]
+    : isLegendaryTsavoEastExcursion
+      ? [
+          'Tsavo East National Park',
+          'Aruba Dam',
+          'Mudanda Rock',
+          'dust-red elephants',
+          'Game drives',
+          'birdlife',
+        ]
+      : isTsavoEastTaitaHillsSafari
+        ? [
+            'Tsavo East National Park',
+            'Taita Hills Wildlife Sanctuary',
+            'Aruba Dam',
+            'Mudanda Rock',
+            'dust-red elephants',
+            'Salt Lick Safari Lodge',
+            'Taita Hills Safari Resort & Spa',
+            'Accommodation Guides',
+            'wildlife photography',
+            'lovebirds and sacred ibises',
+          ]
+        : isTsavoEastBeachToBeachSafari
+          ? [
+              'Tsavo East National Park',
+              'Aruba Dam',
+              'Mudanda Rock',
+              'dust-red elephants',
+              'Satao Camp',
+              'Ashnil Aruba Tents',
+              'Voi Wildlife Lodge',
+              'Ashnil Aruba Lodge',
+              'Sentrim Tsavo Camp',
+              'Galana Crocodile Camp',
+              'Ngutuni Safari Lodge',
+              'Voi Safari Lodge',
+            ]
+        : isDianiTsavoEastSafari
+          ? [
+              'Diani Beach',
+              'Tiwi Beach',
+              'Tsavo East National Park',
+              'dust-red elephants',
+              'Mudanda Rock',
+              'Aruba Dam',
+              'Satao Camp',
+              'Ashnil Aruba Tents',
+              'Ashnil Aruba Lodge',
+              'Sentrim Tsavo Camp',
+              'Voi Wildlife Lodge',
+              'Galana Crocodile Camp',
+              'Ngutuni Safari Lodge',
+              'Voi Safari Lodge',
+            ]
+        : isBeachToTsavoEastWestSafari
+          ? [
+              'Tsavo East National Park',
+              'Tsavo West National Park',
+              'Galana River',
+              'Aruba Dam',
+              'Kanderi Swamp',
+              'dust-red elephants',
+              'Mzima Springs',
+              'Ngulia Rhino Sanctuary',
+              'Soroi Lions Bluff Lodge',
+              'wildlife photography',
+            ]
+        : []
   const relatedSafariPages = [
     { match: 'maasai mara', label: 'Maasai Mara safari information', href: '/destinations/maasai-mara/' },
     { match: 'amboseli', label: 'Amboseli safari information', href: '/destinations/amboseli/' },
     { match: 'tsavo east', label: 'Tsavo East destination guide', href: '/destinations/tsavo-east/' },
     { match: 'tsavo west', label: 'Tsavo West destination guide', href: '/destinations/tsavo-west/' },
     { match: 'lake nakuru', label: 'Lake Nakuru destination guide', href: '/destinations/lake-nakuru/' },
+    { match: 'lake bogoria', label: 'Lake Bogoria destination guide', href: '/destinations/lake-bogoria/' },
     { match: 'lake naivasha', label: 'Lake Naivasha destination guide', href: '/destinations/lake-naivasha/' },
     { match: 'samburu', label: 'Samburu destination guide', href: '/destinations/samburu/' },
     { match: 'migration', label: 'Great Wildebeest Migration guide', href: '/experiences/wildebeest-migration/' },
@@ -3344,6 +3865,20 @@ function SafariDetailPage({ slug }: { slug: string }) {
                       <div><dt>Duration</dt><dd>{safari.days}</dd></div>
                       <div><dt>Route</dt><dd>{safari.place}</dd></div>
                       <div><dt>Starting point</dt><dd>{safari.startingPoint}</dd></div>
+                      {safari.route && <div><dt>Start and end</dt><dd>{safari.route}</dd></div>}
+                      {safari.route && <div><dt>Transport</dt><dd>{safari.category}</dd></div>}
+                      {safari.vehicle && (
+                        <div>
+                          <dt>Safari vehicle</dt>
+                          <dd>
+                            <EditorialText
+                              text={safari.vehicle}
+                              links={safariContentLinks}
+                              highlights={safariContentHighlights}
+                            />
+                          </dd>
+                        </div>
+                      )}
                       {vehicleOptions.length > 0 && (
                         <div><dt>Vehicle options listed</dt><dd>{vehicleOptions.join(', ')}</dd></div>
                       )}
@@ -3369,11 +3904,95 @@ function SafariDetailPage({ slug }: { slug: string }) {
                     </section>
                   )}
 
+                  {safari.detailSections.length > 0 && (
+                    <div className="safari-package-content">
+                      {safari.detailSections.map((section) => (
+                        <section className="safari-package-section" key={section.heading}>
+                          <h2>{section.heading}</h2>
+                          {section.paragraphs.map((paragraph) => (
+                            <p key={paragraph}>
+                              <EditorialText
+                                text={paragraph}
+                                links={safariContentLinks}
+                                highlights={safariContentHighlights}
+                              />
+                            </p>
+                          ))}
+                        </section>
+                      ))}
+                    </div>
+                  )}
+
+                  {safari.highlights.length > 0 && (
+                    <section className="safari-package-section">
+                      <h2>Tour highlights</h2>
+                      <ul>
+                        {safari.highlights.map((highlight) => (
+                          <li key={highlight}>
+                            <EditorialText
+                              text={highlight}
+                              links={safariContentLinks}
+                              highlights={safariContentHighlights}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {safari.activities.length > 0 && (
+                    <section className="safari-package-section">
+                      <h2>Activities and experiences</h2>
+                      <ul>
+                        {safari.activities.map((activity) => (
+                          <li key={activity}>
+                            <EditorialText
+                              text={activity}
+                              links={safariContentLinks}
+                              highlights={safariContentHighlights}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {safari.accommodationOptions.length > 0 && (
+                    <section className="safari-package-section">
+                      <h2>Accommodation options</h2>
+                      <div className="safari-package-accommodation-levels">
+                        {safari.accommodationOptions.map((group) => (
+                          <div className="safari-package-accommodation-level" key={group.level}>
+                            <h3>{group.level}</h3>
+                            <ul>
+                              {group.properties.map((property) => (
+                                <li key={`${property.area}-${property.name}`}>
+                                  <EditorialText
+                                    text={`${property.area}: ${property.name}`}
+                                    links={safariContentLinks}
+                                    highlights={safariContentHighlights}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                      <a className="text-link safari-package-guide-link" href="/travel-guide/accommodation-guide/">
+                        Explore Accommodation Guides <ArrowIcon />
+                      </a>
+                    </section>
+                  )}
+
                   {safari.pricingOptions.length > 0 && (
                     <section className="safari-pricing" aria-labelledby="safari-pricing-title">
                       <p className="eyebrow"><span className="eyebrow-line" /> Seasonal rates</p>
-                      <h2 id="safari-pricing-title">Pricing options</h2>
-                      <p className="safari-pricing-note">Rates are per person sharing and vary by group size, season, vehicle, and accommodation where listed.</p>
+                      <h2 id="safari-pricing-title">{safari.pricingLabel || 'Pricing options'}</h2>
+                      <p className="safari-pricing-note">
+                        {safari.pricingLabel && safari.pricingNotes[0]
+                          ? safari.pricingNotes[0]
+                          : 'Rates are per person sharing and vary by group size, season, vehicle, and accommodation where listed.'}
+                      </p>
                       <div className="safari-pricing-table-wrap">
                         <table aria-label="Safari pricing options">
                           <thead>
@@ -3398,6 +4017,14 @@ function SafariDetailPage({ slug }: { slug: string }) {
                           </tbody>
                         </table>
                       </div>
+                      {safari.pricingNotes.length > 0 && (
+                        <div className="safari-pricing-rules">
+                          <h3>Additional pricing details</h3>
+                          <ul>
+                            {safari.pricingNotes.slice(safari.pricingLabel ? 1 : 0).map((note) => <li key={note}>{note}</li>)}
+                          </ul>
+                        </div>
+                      )}
                     </section>
                   )}
 
@@ -3406,13 +4033,25 @@ function SafariDetailPage({ slug }: { slug: string }) {
                       {safari.inclusions.length > 0 && (
                         <div>
                           <h2>Included</h2>
-                          <ul>{safari.inclusions.map((item) => <li key={item}>{item}</li>)}</ul>
+                          <ul>
+                            {safari.inclusions.map((item) => (
+                              <li key={item}>
+                                <EditorialText
+                                  text={item}
+                                  links={safariContentLinks}
+                                  highlights={safariContentHighlights}
+                                />
+                              </li>
+                            ))}
+                          </ul>
                         </div>
                       )}
                       {safari.exclusions.length > 0 && (
                         <div>
                           <h2>Not included</h2>
-                          <ul>{safari.exclusions.map((item) => <li key={item}>{item}</li>)}</ul>
+                          <ul>
+                            {safari.exclusions.map((item) => <li key={item}>{item}</li>)}
+                          </ul>
                         </div>
                       )}
                     </section>
@@ -3438,16 +4077,20 @@ function SafariDetailPage({ slug }: { slug: string }) {
                       {safari.pricingOptions.length > 0 ? (
                         <>
                           <h2 id="safari-prices-title">
-                            From {formatCurrency(
+                            {safari.pricingLabel || `From ${formatCurrency(
                               Math.min(...safari.pricingOptions.map((option) => option.pricePerPerson)),
                               safari.pricingOptions[0].currency,
-                            )}
+                            )}`}
                           </h2>
-                          <p className="safari-price-note">Per person sharing. Rates vary by season, vehicle, and accommodation; see the full options for details.</p>
+                          <p className="safari-price-note">
+                            {safari.pricingLabel && safari.pricingNotes[0]
+                              ? safari.pricingNotes[0]
+                              : 'Per person sharing. Rates vary by season, vehicle, and accommodation; see the full options for details.'}
+                          </p>
                         </>
                       ) : (
                         <>
-                          <h2 id="safari-prices-title">Price per person</h2>
+                          <h2 id="safari-prices-title">{safari.pricingLabel || 'Price per person'}</h2>
                           <table>
                             <thead><tr><th scope="col">Group size</th><th scope="col">Each</th></tr></thead>
                             <tbody>
@@ -3459,7 +4102,17 @@ function SafariDetailPage({ slug }: { slug: string }) {
                               ))}
                             </tbody>
                           </table>
-                          <p className="safari-price-note">Rates shown per person in USD. Contact us to confirm availability and final pricing.</p>
+                          <p className="safari-price-note">
+                            {safari.pricingNotes[0] ?? 'Rates shown per person in USD. Contact us to confirm availability and final pricing.'}
+                          </p>
+                          {safari.pricingNotes.length > 1 && (
+                            <div className="safari-pricing-rules">
+                              <h3>Additional pricing notes</h3>
+                              <ul>
+                                {safari.pricingNotes.slice(1).map((note) => <li key={note}>{note}</li>)}
+                              </ul>
+                            </div>
+                          )}
                         </>
                       )}
                       <a className="button button-gold safari-booking-button" href={bookingLink} target="_blank" rel="noreferrer">
@@ -3491,8 +4144,19 @@ function SafariDetailPage({ slug }: { slug: string }) {
   )
 }
 
+function RouteRedirect({ destination }: { destination: string }) {
+  useEffect(() => {
+    window.location.replace(destination)
+  }, [destination])
+
+  return <main className="page-width safari-detail-state" role="status">This safari page has moved. Redirecting…</main>
+}
+
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (pathname === '/safaris/2-day-beach-to-tsavo-east-west') {
+    return <RouteRedirect destination="/safaris/2-day-diani-tsavo-east-west" />
+  }
   if (pathname === '/about') return <AboutPage />
   if (pathname === '/safaris') return <SafarisPage />
   if (pathname === '/gallery') return <GalleryPage />

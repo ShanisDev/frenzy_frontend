@@ -18,9 +18,20 @@ export type SafariCard = {
 
 export type SafariDetail = SafariCard & {
   summary: string
+  route: string
+  vehicle: string
+  detailSections: Array<{ heading: string; paragraphs: string[] }>
+  highlights: string[]
+  activities: string[]
+  accommodationOptions: Array<{
+    level: 'Superior Luxury' | 'Luxury' | 'Comfort' | 'Economy'
+    properties: Array<{ area: string; name: string }>
+  }>
   images: Array<{ url: string; altText: string; isCover: boolean; sortOrder: number }>
   itinerary: Array<{ day: number; title: string; description: string; accommodation?: string }>
   pricingTiers: Array<{ travelers: number; pricePerPerson: number; currency: string }>
+  pricingLabel: string
+  pricingNotes: string[]
   pricingOptions: Array<{
     travelers: number
     pricePerPerson: number
